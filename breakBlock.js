@@ -21,22 +21,25 @@
  * - "1" 명령어를 실행하면 모든 플레이어의 다이아몬드 카운트가 0으로 초기화됩니다.
  */
 
-import { world } from "@minecraft/server";
+import { world, system } from "@minecraft/server";
 
-console.warn("불러옴")  
+console.warn("불러옴")
 
-world.beforeEvents.playerBreakBlock.subscribe((event) => { 
-    const playername = event.player.name; 
-    const block = event.block.typeId; 
+world.beforeEvents.playerBreakBlock.subscribe((event) => {
+    const playername = event.player.name;
+    const block = event.block.typeId;
+    const dimension = event.dimension;
 
-    world.getDimension("overworld").runCommand(`title @a actionbar ${playername}가 ${block}를 캤습니다.`);
+    // beforeEvents는 읽기 전용 모드라 runCommand를 바로 호출할 수 없어 system.run으로 지연 실행
+    system.run(() => {
+        dimension.runCommand(`title @a actionbar ${playername}가 ${block}를 캤습니다.`);
 
-    if (block === "minecraft:diamond_ore" || block === "minecraft:deepslate_diamond_ore") {
+        if (block === "minecraft:diamond_ore" || block === "minecraft:deepslate_diamond_ore") {
+            dimension.runCommand(`scoreboard players add ${playername} diamond 1`);
+        }
+    });
 
-        world.getDimension("overworld").runCommand(`scoreboard players add ${playername} diamond 1`); 
-    } 
-
-}); 
+});
 
 // 커스텀 명령어
 world.afterEvents.chatSend.subscribe(e => {

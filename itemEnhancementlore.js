@@ -386,14 +386,16 @@ world.beforeEvents.chatSend.subscribe((event) => {
     const message = event.message.trim();
 
     if (message === "!아이템강화") {
+        // beforeEvents(chatSend)는 읽기 전용 모드이므로 명령어 실행/인벤토리 변경은 system.run으로 지연 실행
+        system.run(() => {
         try {
             // 첫 번째 슬롯의 아이템을 가져옴
             const heldItem = getSelectedItem(player); // 수정된 부분
-            console.log("현재 슬롯 번호:", player.selectedSlot); // 현재 슬롯 번호 출력
+            console.log("현재 슬롯 번호:", player.selectedSlotIndex); // 현재 슬롯 번호 출력
 
             if (!heldItem) {
                 player.sendMessage("§c손에 든 아이템이 없습니다.");
-                console.warn("선택된 슬롯에 아이템 없음:", player.selectedSlot);
+                console.warn("선택된 슬롯에 아이템 없음:", player.selectedSlotIndex);
                 return;
             }
 
@@ -444,6 +446,7 @@ world.beforeEvents.chatSend.subscribe((event) => {
             console.warn("아이템 강화 처리 중 오류:", error);
             player.sendMessage("§c강화 중 오류가 발생했습니다.");
         }
+        });
     }
 });
 

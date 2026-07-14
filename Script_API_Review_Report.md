@@ -25,40 +25,23 @@
 
 ## 🔴 새로 발견된 높은 우선순위 이슈
 
-### Issue #7: system.beforeEvents.startup 제거됨 (CRITICAL)
+### ~~Issue #7: system.beforeEvents.startup 제거됨~~ (❌ 오진 — 정정됨)
 
-**우선순위**: 🔴 높음 (즉시 수정 필요)
-**영향받는 파일**: 1개
+**정정 (2026-07-14)**: 이 이슈는 **잘못된 정보**였습니다.
 
-**위치**:
-- `figureMaker.js` (Line 81)
+`system.beforeEvents.startup`은 제거된 것이 아니라 **Script API 2.0.0에서 새로 추가된, 커스텀 명령어 등록의 정식 API**입니다. `figureMaker.js`의 현재 코드가 올바른 최신 문법이므로 수정하면 안 됩니다.
 
-**문제점**:
 ```javascript
-// ❌ 현재 - API에서 제거된 이벤트 사용
+// ✅ 올바른 최신 문법 (figureMaker.js 현재 코드)
 system.beforeEvents.startup.subscribe(e => {
-    const command = e.customCommandRegistry;
-    // 명령어 등록 로직
+    const registry = e.customCommandRegistry;
+    registry.registerCommand({ ... }, callback);
 });
 ```
 
-`system.beforeEvents.startup`은 **Script API 2.0.0+에서 완전히 제거**되었습니다. 이 이벤트를 사용하면 스크립트 로드 자체가 실패합니다.
-
-**권장 수정**:
-```javascript
-// ✅ 수정 - 모듈 레벨에서 직접 실행
-const registerCommands = () => {
-    // 명령어 등록 로직
-    console.log("[Figure Generator] Commands registered successfully!");
-};
-
-// 모듈 로드 시 즉시 실행
-registerCommands();
-```
-
-**수정 효과**:
-- 스크립트 정상 로드
-- 명령어 등록 기능 복구
+**선택적 개선사항** (동작에는 문제 없음):
+- 파라미터 타입에 문자열 `"Location"` 대신 `CustomCommandParamType` enum 사용
+- `permissionLevel: 1` 대신 `CommandPermissionLevel.GameDirectors` 사용
 
 ---
 
@@ -662,7 +645,7 @@ function addToCache(key, value) {
 
 | 이슈 | 설명 | 영향 파일 | 심각도 |
 |------|------|----------|--------|
-| **Issue #7** | system.beforeEvents.startup 제거됨 | 1개 | CRITICAL - 로드 실패 |
+| ~~**Issue #7**~~ | ~~system.beforeEvents.startup 제거됨~~ | 오진 | 정정됨 - 정상 API |
 | **Issue #8** | player.isOp() 제거됨 | 9개 | CRITICAL - 런타임 오류 |
 | **Issue #9** | isFirstEvent 사용 문제 | 3개 | HIGH - 이벤트 누락 |
 | **Issue #10** | 명령어 결과 검증 누락 | 30+ | HIGH - 조용한 실패 |
@@ -698,7 +681,7 @@ function addToCache(key, value) {
 ## 🎯 권장 다음 단계
 
 ### 즉시 수행 (CRITICAL)
-- [ ] **Issue #7**: figureMaker.js의 system.beforeEvents.startup 제거
+- [x] ~~**Issue #7**: figureMaker.js의 system.beforeEvents.startup 제거~~ → 오진으로 확인, 수정 불필요 (2026-07-14)
 - [ ] **Issue #8**: 9개 파일의 player.isOp()를 hasTag("admin")으로 변경
 - [ ] 관리자에게 `/tag @s add admin` 명령어 실행 안내
 
@@ -740,6 +723,31 @@ function addToCache(key, value) {
 ---
 
 ## 📝 수정 이력
+
+**2026-07-14 (최신 문법 재검토 및 수정)**:
+- ✅ **applyKnockback 구식 4-인자 시그니처 수정** (2.0.0에서 `applyKnockback({x, z}, 수직강도)`로 변경됨)
+  - `knockbackItem.js` (1곳), `customEnchantmentSystem.js` (5곳)
+  - `cooldownCustomItem.js`, `dashSkillItem.js`, `dashSkillItemCooltime.js`는 이미 새 시그니처 사용 중이었음
+- ✅ **player.selectedSlot → selectedSlotIndex 이름 변경 반영**
+  - `selectSlot.js` (1곳), `itemEnhancement.js` (2곳)
+- ✅ **block.isValid() 메서드 호출 → isValid 프로퍼티로 수정** (2.0.0에서 프로퍼티로 변경됨)
+  - `interactiveBlockMenuSystem.js` (1곳)
+- ✅ **읽기 전용 컨텍스트에서 runCommand 직접 호출 수정**
+  - `itemEnhancement.js`: `beforeEvents.chatSend` 핸들러 본문을 `system.run()`으로 감쌈
+- ✅ **Issue #7 오진 정정**: `system.beforeEvents.startup`은 제거된 API가 아니라 2.0.0에서 추가된 커스텀 명령어 등록 정식 API임 — `figureMaker.js`는 수정 불필요
+- 📚 검증 기준: learn.microsoft.com 공식 Script API 레퍼런스 (Entity.applyKnockback, Entity.isValid, v2 마이그레이션 가이드)
+- ✅ **manifest.json 종속성 업데이트**
+  - `@minecraft/server`: `2.5.0-beta` → `2.8.0` (stable로 승격, 사용자 확인 후 적용 — 재테스트 필요)
+  - `@minecraft/server-ui`: `2.1.0-beta` → `2.1.0` (stable로 승격, 버전 번호 동일하여 안전)
+  - `@minecraft/server-gametest`(1.0.0-beta)는 코드에서 미사용이지만 사용자 요청에 따라 유지
+  - `@minecraft/server-admin`(1.0.0-beta)은 `serverTransferSystem.js`에서 사용 중이라 유지 (stable 버전 아직 없음)
+  - ⚠️ **재테스트 필요**: `@minecraft/server` 2.8.0 승격으로 beta 전용 API(특히 `figureMaker.js`의 커스텀 명령어 등록)가 정상 동작하는지 실제 게임에서 확인 필요
+
+**2026-07-14 (beforeEvents 읽기 전용 모드 위반 전수 수정)**:
+- 🔍 `breakBlock.js`에서 시작된 조사에서 같은 버그 패턴(beforeEvents 콜백 안에서 system.run 없이 runCommand/setDynamicProperty 등 직접 호출 → restricted-execution 예외로 기능이 조용히 죽음)이 18개 파일에서 추가로 발견됨
+- ✅ **핵심 기능이 완전히 죽어있던 파일** (system.run으로 래핑하여 수정): `breakBlock.js`(액션바 알림/다이아 카운터), `teamChat.js`(팀 설정), `BlockProtector.js`(영역 지정/삭제), `customEnchantmentSystem.js`(커스텀 인챈트 5종 + Gigantic 채굴 효과), `itemEnhancementlore.js`(`!아이템강화`), `PvPtomb.js`/`PvPtomb_autoRespawn.js`/`PvPtomb_2.js`(`!부활`)
+- ✅ **조용히 저장 실패하던 파일** (system.run으로 래핑): `secureBarrel.js`/`secureChest.js`(잠금 데이터), `locationManager.js`/`tpManager.js`(저장 위치), `setDenyBlock.js`(금지 영역), `shulkerBoxShop.js`(상자등록/삭제), `uiInventoryShopSystem.js`/`uiInventoryShopSystemScoreboard.js`(상점초기화), `rank_byChat.js`(칭호), `welcomemute.js`/`welcomemessage.js`(resetplayer), `playerEnhancement.js`(현타 초기화 레벨 저장), `LetterOfReturn.js`(귀환서 소모), `noWalling.js`(채팅 속도 제한/중복 감지), `warpSystem.js`(쿨타임 안내)
+- 📚 근거: learn.microsoft.com execution-privilege.md — beforeEvents/커스텀 명령어 콜백은 restricted execution이며, runCommand 등 world-mutating API는 이 모드에서 호출 시 예외를 던짐. system.run()으로 감싸면 같은 틱 뒤쪽에서 일반 실행 모드로 지연 실행됨
 
 **2026-01-03 (오전)**:
 - ✅ Issue #1-6 모두 완료

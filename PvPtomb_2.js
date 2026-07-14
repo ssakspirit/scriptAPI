@@ -78,33 +78,36 @@ world.beforeEvents.chatSend.subscribe((event) => {
                 const armorStand = armorStands[0];
                 const location = armorStand.location;
 
-                // 플레이어를 묘비 위치로 텔레포트
-                targetPlayer.teleport(location, { dimension: dimension });
+                // beforeEvents(chatSend)는 읽기 전용 모드라 텔레포트/명령어 실행을 system.run으로 지연 실행
+                system.run(() => {
+                    // 플레이어를 묘비 위치로 텔레포트
+                    targetPlayer.teleport(location, { dimension: dimension });
 
-                // 묘비 제거
-                dimension.runCommand(`kill @e[type=armor_stand,name="${graveName}"]`);
+                    // 묘비 제거
+                    dimension.runCommand(`kill @e[type=armor_stand,name="${graveName}"]`);
 
-                // 플레이어 부활
-                targetPlayer.runCommand("gamemode survival @s");
-                targetPlayer.nameTag = targetName;
-                targetPlayer.sendMessage("§a관리자에 의해 부활되었습니다!");
+                    // 플레이어 부활
+                    targetPlayer.runCommand("gamemode survival @s");
+                    targetPlayer.nameTag = targetName;
+                    targetPlayer.sendMessage("§a관리자에 의해 부활되었습니다!");
 
-                // 모든 플레이어에게 알림
-                world.getAllPlayers().forEach(p => {
-                    p.sendMessage(`§e관리자가 ${targetName}님을 부활시켰습니다!`);
+                    // 모든 플레이어에게 알림
+                    world.getAllPlayers().forEach(p => {
+                        p.sendMessage(`§e관리자가 ${targetName}님을 부활시켰습니다!`);
+                    });
+
+                    // 파티클 효과 제거
+                    if (particleMap.has(targetName)) {
+                        system.clearRun(particleMap.get(targetName));
+                        particleMap.delete(targetName);
+                    }
+
+                    // 인터벌 제거
+                    if (tombMap.has(targetName)) {
+                        system.clearRun(tombMap.get(targetName).interval);
+                        tombMap.delete(targetName);
+                    }
                 });
-
-                // 파티클 효과 제거
-                if (particleMap.has(targetName)) {
-                    system.clearRun(particleMap.get(targetName));
-                    particleMap.delete(targetName);
-                }
-
-                // 인터벌 제거
-                if (tombMap.has(targetName)) {
-                    system.clearRun(tombMap.get(targetName).interval);
-                    tombMap.delete(targetName);
-                }
 
                 break;
             }

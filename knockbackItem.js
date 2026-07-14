@@ -68,11 +68,9 @@ world.beforeEvents.itemUse.subscribe(e => {
                     // 엔티티의 새로운 방향을 가져옴
                     const { x, z } = entity.getViewDirection()
                     
-                    // 넉백 적용
+                    // 넉백 적용 (2.0.0+: 수평 벡터에 세기를 곱해서 전달)
                     entity.applyKnockback(
-                        -x, 
-                        -z, 
-                        KNOCKBACK_CONFIG.POWER, 
+                        { x: -x * KNOCKBACK_CONFIG.POWER, z: -z * KNOCKBACK_CONFIG.POWER },
                         KNOCKBACK_CONFIG.HEIGHT
                     )
                     

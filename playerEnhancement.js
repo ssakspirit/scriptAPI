@@ -285,10 +285,11 @@ class PlayerEnhancement {
     // 플레이어 초기화
     async resetPlayer(player) {
         try {
-            // 레벨 1(수련)으로 초기화
-            this.savePlayerLevel(player, 1);
-            
             await system.run(async () => {
+                // beforeEvents(chatSend)에서 호출되므로 저장은 system.run 안에서 실행
+                // 레벨 1(수련)으로 초기화
+                this.savePlayerLevel(player, 1);
+
                 try {
                     // 모든 효과 제거 후 수련 효과 적용
                     const effects = player.getEffects();

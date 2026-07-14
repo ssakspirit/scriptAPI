@@ -64,7 +64,10 @@ function showWarpUI(player) {
     const cooldownEnd = playerCooldowns.get(player.name);
     if (cooldownEnd && Date.now() < cooldownEnd) {
         const remainingTime = Math.ceil((cooldownEnd - Date.now()) / 1000);
-        player.runCommand(`playsound block.anvil.use @s ~ ~ ~ 1 1`);
+        // beforeEvents(chatSend)는 읽기 전용 모드라 runCommand를 system.run으로 지연 실행
+        system.run(() => {
+            player.runCommand(`playsound block.anvil.use @s ~ ~ ~ 1 1`);
+        });
         player.sendMessage(`§c쿨타임이 ${remainingTime}초 남았습니다.`);
         return;
     }

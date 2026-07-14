@@ -100,7 +100,7 @@ import { ActionFormData, ModalFormData } from "@minecraft/server-ui";
  *    - 폭발: player.dimension.createExplosion(위치, 범위, 옵션);
  *    - 파티클: player.runCommand(`particle 파티클_ID ~ ~ ~`);
  *    - 시선 방향: player.getViewDirection()
- *    - 넉백: player.applyKnockback(x, z, 수평강도, 수직강도)
+ *    - 넉백: player.applyKnockback({x, z}, 수직강도) — 수평 벡터에 세기를 곱해서 전달
  * 
  * [ 주의 사항 ]
  * - 인챈트 실패 시 에메랄드는 소모됩니다
@@ -675,14 +675,17 @@ world.beforeEvents.itemUse.subscribe((event) => {
             const dimensionLine = lore.find(line => line.includes(CUSTOM_ENCHANTS.FOURTH_DIMENSION.id));
             if (dimensionLine) {
                 if (!isOnCooldown(player, "FOURTH_DIMENSION")) {
-                    // 반경 2블록 내의 모든 엔티티 즉사
-                    player.runCommand(`damage @e[r=2,type=!player] 999999 void`);
-                    player.runCommand(`damage @a[r=2,name=!${player.name}] 999999 void`);
-                    
-                    // 효과음 및 파티클
-                    player.runCommand(`playsound mob.wither.break_block @a ~~~ 1 0.5`);
-                    player.runCommand(`particle minecraft:huge_explosion_emitter ~~~`);
-                    
+                    // beforeEvents(itemUse)는 읽기 전용 모드라 runCommand를 system.run으로 지연 실행
+                    system.run(() => {
+                        // 반경 2블록 내의 모든 엔티티 즉사
+                        player.runCommand(`damage @e[r=2,type=!player] 999999 void`);
+                        player.runCommand(`damage @a[r=2,name=!${player.name}] 999999 void`);
+
+                        // 효과음 및 파티클
+                        player.runCommand(`playsound mob.wither.break_block @a ~~~ 1 0.5`);
+                        player.runCommand(`particle minecraft:huge_explosion_emitter ~~~`);
+                    });
+
                     // 메시지
                     player.sendMessage("§b4차원 공간이 열렸습니다!");
                     
@@ -711,7 +714,10 @@ world.beforeEvents.itemUse.subscribe((event) => {
                 };
 
                 // 번개 소환 및 폭발 (레벨에 따라 강화, 폭발 범위 감소)
-                player.runCommand(`summon lightning_bolt ${targetPos.x} ${targetPos.y} ${targetPos.z}`);
+                // beforeEvents(itemUse)는 읽기 전용 모드라 runCommand를 system.run으로 지연 실행
+                system.run(() => {
+                    player.runCommand(`summon lightning_bolt ${targetPos.x} ${targetPos.y} ${targetPos.z}`);
+                });
                 system.runTimeout(() => {
                     player.dimension.createExplosion(targetPos, 0.5 + (level * 0.5), {
                         breaksBlocks: false,
@@ -731,9 +737,6 @@ world.beforeEvents.itemUse.subscribe((event) => {
 
             // 쿨타임 체크
             if (!isOnCooldown(player, "ICE_ASPECT")) {
-                // 주변 몹들에게 슬로우 효과 (레벨에 따라 강화)
-                player.runCommand(`effect @e[type=!player,r=10] slowness ${5 + level * 2} ${level} true`);
-
                 // 플레이어의 시선 방향으로 눈덩이 소환
                 const viewDirection = player.getViewDirection();
                 const spawnDistance = 3;
@@ -752,13 +755,19 @@ world.beforeEvents.itemUse.subscribe((event) => {
                     { x: -1, z: -1 }, { x: 1, z: -1 }, { x: -1, z: 1 }
                 ];
 
-                offsets.forEach(offset => {
-                    const pos = {
-                        x: basePos.x + offset.x,
-                        y: basePos.y,
-                        z: basePos.z + offset.z
-                    };
-                    player.runCommand(`summon snowball ${pos.x.toFixed(1)} ${pos.y.toFixed(1)} ${pos.z.toFixed(1)}`);
+                // beforeEvents(itemUse)는 읽기 전용 모드라 runCommand를 system.run으로 지연 실행
+                system.run(() => {
+                    // 주변 몹들에게 슬로우 효과 (레벨에 따라 강화)
+                    player.runCommand(`effect @e[type=!player,r=10] slowness ${5 + level * 2} ${level} true`);
+
+                    offsets.forEach(offset => {
+                        const pos = {
+                            x: basePos.x + offset.x,
+                            y: basePos.y,
+                            z: basePos.z + offset.z
+                        };
+                        player.runCommand(`summon snowball ${pos.x.toFixed(1)} ${pos.y.toFixed(1)} ${pos.z.toFixed(1)}`);
+                    });
                 });
 
                 startCooldown(player, "ICE_ASPECT");
@@ -774,14 +783,17 @@ world.beforeEvents.itemUse.subscribe((event) => {
             // 레벨에 따라 범위 증가 (3/4/5 블록)
             const radius = 2 + level;
 
-            // 주변의 물 블록을 얼음으로 변환
-            player.runCommand(`fill ~-${radius} ~-1 ~-${radius} ~${radius} ~1 ~${radius} minecraft:ice [] replace minecraft:water`);
-            player.runCommand(`fill ~-${radius} ~-1 ~-${radius} ~${radius} ~1 ~${radius} minecraft:ice [] replace minecraft:flowing_water`);
+            // beforeEvents(itemUse)는 읽기 전용 모드라 runCommand를 system.run으로 지연 실행
+            system.run(() => {
+                // 주변의 물 블록을 얼음으로 변환
+                player.runCommand(`fill ~-${radius} ~-1 ~-${radius} ~${radius} ~1 ~${radius} minecraft:ice [] replace minecraft:water`);
+                player.runCommand(`fill ~-${radius} ~-1 ~-${radius} ~${radius} ~1 ~${radius} minecraft:ice [] replace minecraft:flowing_water`);
 
-            // 파티클 효과 추가 (플레이어 위치에 눈꽃 파티클)
-            for (let i = 0; i < 20; i++) {
-                player.runCommand(`particle minecraft:snowflake_particle ~ ~ ~`);
-            }
+                // 파티클 효과 추가 (플레이어 위치에 눈꽃 파티클)
+                for (let i = 0; i < 20; i++) {
+                    player.runCommand(`particle minecraft:snowflake_particle ~ ~ ~`);
+                }
+            });
 
             shouldCancelEvent = true;
         }
@@ -796,15 +808,18 @@ world.beforeEvents.itemUse.subscribe((event) => {
                 // 레벨에 따라 범위 증가 (5/7/10 블록)
                 const radius = 3 + (level * 2);
 
-                // 주변 엔티티를 양으로 변환 (플레이어 제외)
-                player.runCommand(`execute as @e[type=!player,type=!sheep,r=${radius}] at @s run summon sheep ~ ~ ~`);
-                player.runCommand(`execute as @e[type=!player,type=!sheep,r=${radius}] at @s run particle minecraft:heart_particle ~ ~1 ~`);
-                player.runCommand(`kill @e[type=!player,type=!sheep,r=${radius}]`);
+                // beforeEvents(itemUse)는 읽기 전용 모드라 runCommand를 system.run으로 지연 실행
+                system.run(() => {
+                    // 주변 엔티티를 양으로 변환 (플레이어 제외)
+                    player.runCommand(`execute as @e[type=!player,type=!sheep,r=${radius}] at @s run summon sheep ~ ~ ~`);
+                    player.runCommand(`execute as @e[type=!player,type=!sheep,r=${radius}] at @s run particle minecraft:heart_particle ~ ~1 ~`);
+                    player.runCommand(`kill @e[type=!player,type=!sheep,r=${radius}]`);
 
-                // 파티클 효과
-                for (let i = 0; i < 30; i++) {
-                    player.runCommand(`particle minecraft:heart_particle ~ ~1 ~`);
-                }
+                    // 파티클 효과
+                    for (let i = 0; i < 30; i++) {
+                        player.runCommand(`particle minecraft:heart_particle ~ ~1 ~`);
+                    }
+                });
 
                 startCooldown(player, "SHEPHERDS_RAGE");
                 shouldCancelEvent = true;
@@ -849,7 +864,7 @@ world.beforeEvents.itemUse.subscribe((event) => {
                             const { x, z } = entity.getViewDirection();
 
                             // 넉백 적용
-                            entity.applyKnockback(-x, -z, power, height);
+                            entity.applyKnockback({ x: -x * power, z: -z * power }, height);
 
                             // 넉백된 엔티티 위치에 파티클
                             const eLoc = entity.location;
@@ -883,9 +898,7 @@ world.beforeEvents.itemUse.subscribe((event) => {
 
                 // 대쉬 적용
                 player.applyKnockback(
-                    direction.x,
-                    direction.z,
-                    forwardPower,
+                    { x: direction.x * forwardPower, z: direction.z * forwardPower },
                     upwardPower
                 );
 
@@ -1007,7 +1020,7 @@ world.beforeEvents.itemUse.subscribe((event) => {
                         player.runCommand(`tp @e[type=!player,type=!item,r=10,name=!${player.name}] ${targetX} ${loc.y} ${targetZ}`);
                         
                         // 플레이어를 위로 점프시키기
-                        player.applyKnockback(0, 0, 0, jumpHeight * 0.2);
+                        player.applyKnockback({ x: 0, z: 0 }, jumpHeight * 0.2);
                         
                         // 파티클 효과
                         player.runCommand(`particle minecraft:dragon_breath_trail ~ ~ ~`);
@@ -1110,7 +1123,7 @@ world.beforeEvents.itemUse.subscribe((event) => {
                                 const normalizedZ = dz / distance;
                                 
                                 // 넉백 적용
-                                entity.applyKnockback(normalizedX, normalizedZ, power, height);
+                                entity.applyKnockback({ x: normalizedX * power, z: normalizedZ * power }, height);
                                 
                                 // 넉백된 엔티티에 파티클
                                 const eLoc = entity.location;
@@ -1315,7 +1328,7 @@ system.runInterval(() => {
                             try {
                                 entity.lookAt(loc);
                                 const { x, z } = entity.getViewDirection();
-                                entity.applyKnockback(-x, -z, power, height * 0.2);
+                                entity.applyKnockback({ x: -x * power, z: -z * power }, height * 0.2);
                                 
                                 // 넉백된 엔티티 위치에 작은 파티클 추가
                                 const eLoc = entity.location;
@@ -1538,12 +1551,15 @@ world.beforeEvents.playerBreakBlock.subscribe((event) => {
             const y = Math.floor(block.location.y);
             const z = Math.floor(block.location.z);
             
-            // 3x3x3 범위의 블록을 한번에 파괴
-            player.runCommand(`fill ${x-1} ${y-1} ${z-1} ${x+1} ${y+1} ${z+1} air destroy`);
-            
-            // 효과음 및 파티클
-            player.runCommand(`playsound random.explode @a ~~~ 1 0.8`);
-            player.runCommand(`particle minecraft:huge_explosion_emitter ${x} ${y} ${z}`);
+            // beforeEvents(playerBreakBlock)는 읽기 전용 모드라 runCommand를 system.run으로 지연 실행
+            system.run(() => {
+                // 3x3x3 범위의 블록을 한번에 파괴
+                player.runCommand(`fill ${x-1} ${y-1} ${z-1} ${x+1} ${y+1} ${z+1} air destroy`);
+
+                // 효과음 및 파티클
+                player.runCommand(`playsound random.explode @a ~~~ 1 0.8`);
+                player.runCommand(`particle minecraft:huge_explosion_emitter ${x} ${y} ${z}`);
+            });
         }
     } catch (error) {
         console.warn("거대함 처리 중 오류:", error);

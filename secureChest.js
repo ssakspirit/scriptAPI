@@ -131,7 +131,8 @@ world.beforeEvents.playerInteractWithBlock.subscribe((event) => {
         if (container.canOpen) {
             container.canOpen = false; // 한 번 열었으므로 플래그 해제
             lockedContainers.set(containerPos, container);
-            saveData(); // 데이터 저장
+            // beforeEvents(playerInteractWithBlock)는 읽기 전용 모드라 저장을 system.run으로 지연 실행
+            system.run(() => saveData());
             return; // 상자를 열 수 있음
         }
         
@@ -166,7 +167,8 @@ world.beforeEvents.chatSend.subscribe((event) => {
             canOpen: false
         });
         player.sendMessage("§a비밀번호가 설정되었습니다!");
-        saveData(); // 데이터 저장
+        // beforeEvents(chatSend)는 읽기 전용 모드라 저장을 system.run으로 지연 실행
+        system.run(() => saveData());
     } else if (state.state === PasswordState.UNLOCKING) {
         // 비밀번호 확인
         const container = lockedContainers.get(containerPos);
@@ -174,7 +176,7 @@ world.beforeEvents.chatSend.subscribe((event) => {
             player.sendMessage("§a비밀번호가 확인되었습니다. 컨테이너를 열 수 있습니다!");
             container.canOpen = true;
             lockedContainers.set(containerPos, container);
-            saveData(); // 데이터 저장
+            system.run(() => saveData());
         } else {
             player.sendMessage("§c잘못된 비밀번호입니다!");
         }
@@ -184,7 +186,7 @@ world.beforeEvents.chatSend.subscribe((event) => {
         if (container && container.password === message) {
             lockedContainers.delete(containerPos);
             player.sendMessage("§a비밀번호가 확인되었습니다. 컨테이너의 잠금이 해제되었습니다!");
-            saveData(); // 데이터 저장
+            system.run(() => saveData());
         } else {
             player.sendMessage("§c잘못된 비밀번호입니다!");
         }

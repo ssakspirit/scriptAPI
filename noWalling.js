@@ -61,8 +61,11 @@ world.beforeEvents.chatSend.subscribe((data) => { // 채팅 전송 이벤트를 
         player.sendMessage(`§c채팅 속도가 너무 빠릅니다. (${String(0.05 * chatSpeed).slice(0, 3)}초 남음)`)
         // 플레이어에게 메시지 전송, 0.05를 곱해 틱을 초로 바꾸고 소수점 셋째짜리까지 나타냄
     } else { // 위의 조건들에 해당되지 않으면
-        player.runCommand(`scoreboard players set @s chat_speed ${chat_speed}`) // 플레이어의 채팅 속도를 설정
-        player.setDynamicProperty("lastChat", msg) // 플레이어의 마지막 채팅 내용을 저장
+        // beforeEvents(chatSend)는 읽기 전용 모드라 runCommand/setDynamicProperty를 system.run으로 지연 실행
+        system.run(() => {
+            player.runCommand(`scoreboard players set @s chat_speed ${chat_speed}`) // 플레이어의 채팅 속도를 설정
+            player.setDynamicProperty("lastChat", msg) // 플레이어의 마지막 채팅 내용을 저장
+        })
     }
 })
 

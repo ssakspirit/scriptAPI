@@ -54,17 +54,18 @@ function handleChatCommand(player, message) {
         case '금지시작':
             restrictedRegion.min = { x: player.location.x, y: player.location.y, z: player.location.z };
             player.sendMessage('§a금지 영역의 시작 지점이 설정되었습니다.');
-            saveRestrictedRegion();
+            // beforeEvents(chatSend)는 읽기 전용 모드라 저장을 system.run으로 지연 실행
+            system.run(() => saveRestrictedRegion());
             break;
         case '금지끝':
             restrictedRegion.max = { x: player.location.x, y: player.location.y, z: player.location.z };
             player.sendMessage('§a금지 영역의 끝 지점이 설정되었습니다.');
-            saveRestrictedRegion();
+            system.run(() => saveRestrictedRegion());
             break;
         case '초기화':
             restrictedRegion = { min: null, max: null };
             player.sendMessage('§a금지 영역이 초기화되었습니다.');
-            saveRestrictedRegion();
+            system.run(() => saveRestrictedRegion());
             break;
     }
 }

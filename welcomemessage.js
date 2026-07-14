@@ -122,7 +122,8 @@ world.beforeEvents.chatSend.subscribe((eventData) => {
         const player = eventData.sender;
         // 관리자 권한 확인 (PermissionLevel 사용)
         if (isOperator(player)) {
-            resetJoinedPlayers();
+            // beforeEvents(chatSend)는 읽기 전용 모드라 저장을 system.run으로 지연 실행
+            system.run(() => resetJoinedPlayers());
         } else {
             player.sendMessage("§c이 명령어를 사용할 권한이 없습니다.");
         }

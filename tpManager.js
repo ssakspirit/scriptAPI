@@ -64,7 +64,8 @@ world.beforeEvents.chatSend.subscribe((event) => {
                 z: Math.floor(player.location.z)
             };
             
-            saveSavedLocations();
+            // beforeEvents(chatSend)는 읽기 전용 모드라 저장을 system.run으로 지연 실행
+            system.run(() => saveSavedLocations());
             world.sendMessage(`§a${player.name}님이 현재 위치를 '${locationName}'으로 저장했습니다.`);
             return;
         }

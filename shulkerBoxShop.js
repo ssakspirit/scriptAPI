@@ -301,8 +301,9 @@ function registerShulkerBox(player, name, description, price, x, y, z) {
         };
 
         shopItems.push(new ShulkerShopItem(name, description, numericPrice, location, color));
-        saveShulkerShopData(shopItems);
-        
+        // beforeEvents(chatSend)는 읽기 전용 모드라 저장을 system.run으로 지연 실행
+        system.run(() => saveShulkerShopData(shopItems));
+
         player.sendMessage(`§a새로운 셜커 상자가 상점에 등록되었습니다.`);
         player.sendMessage(`§e이름: ${name}`);
         player.sendMessage(`§e설명: ${description}`);
@@ -380,8 +381,9 @@ function deleteShulkerBox(player, name) {
         }
 
         const deletedItem = shopItems.splice(index, 1)[0];
-        saveShulkerShopData(shopItems);
-        
+        // beforeEvents(chatSend)는 읽기 전용 모드라 저장을 system.run으로 지연 실행
+        system.run(() => saveShulkerShopData(shopItems));
+
         player.sendMessage(`§a'${deletedItem.name}' 상자가 상점에서 삭제되었습니다.`);
     } catch (error) {
         console.warn("셜커 상자 삭제 중 오류 발생:", error);

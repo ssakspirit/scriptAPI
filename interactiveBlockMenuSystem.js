@@ -132,7 +132,8 @@ world.beforeEvents.playerInteractWithBlock.subscribe((e) => {
         interactionCooldowns.set(key, now);
 
         // 블록 유효성 확인 후 맨손으로 상호작용하는 경우 (아이템이 없는 경우)
-        if (block.isValid() && !item && (block.typeId === "minecraft:diamond_block" || block.typeId === "minecraft:emerald_block")) {
+        // 2.0.0+: isValid는 메서드가 아닌 읽기 전용 프로퍼티
+        if (block.isValid && !item && (block.typeId === "minecraft:diamond_block" || block.typeId === "minecraft:emerald_block")) {
             e.cancel = true; // 기본 상호작용 취소
             system.run(() => {
                 showBlockUI(player, block.typeId, block.location);

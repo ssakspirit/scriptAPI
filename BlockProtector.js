@@ -110,12 +110,13 @@ world.beforeEvents.chatSend.subscribe(e => {
             return;
         }
         areas.splice(index, 1);
-        saveProtectedAreas(areas);
+        // beforeEvents(chatSend)는 읽기 전용 모드라 setDynamicProperty 저장을 system.run으로 지연 실행
+        system.run(() => saveProtectedAreas(areas));
         player.sendMessage(`§e[ system ] ${index + 1}번 보호 영역이 삭제되었습니다.`);
         PlaySound(player, `random.levelup`);
     } else if (message === '!보호초기화') {
         e.cancel = true;
-        saveProtectedAreas([]);
+        system.run(() => saveProtectedAreas([]));
         player.sendMessage(`§e[ system ] 모든 보호 영역이 초기화되었습니다.`);
         PlaySound(player, `random.levelup`);
     }
@@ -154,15 +155,20 @@ world.beforeEvents.playerInteractWithBlock.subscribe(e => {
                     z: block.location.z
                 }
             });
-            saveProtectedAreas(areas);
-            player.setDynamicProperty(`location1`, undefined);
+            // beforeEvents(playerInteractWithBlock)는 읽기 전용 모드라 setDynamicProperty를 system.run으로 지연 실행
+            system.run(() => {
+                saveProtectedAreas(areas);
+                player.setDynamicProperty(`location1`, undefined);
+            });
             player.sendMessage(`§e[ system ] 새로운 보호 영역이 저장되었습니다. (${location1.x}, ${location1.y}, ${location1.z}) - (${block.location.x}, ${block.location.y}, ${block.location.z})`);
             PlaySound(player, `random.levelup`);
         } else {
-            player.setDynamicProperty(`location1`, {
-                x: block.location.x,
-                y: block.location.y,
-                z: block.location.z
+            system.run(() => {
+                player.setDynamicProperty(`location1`, {
+                    x: block.location.x,
+                    y: block.location.y,
+                    z: block.location.z
+                });
             });
             player.sendMessage(`§e[ system ] 첫번째 좌표가 저장되었습니다. (${block.location.x}, ${block.location.y}, ${block.location.z})`);
             PlaySound(player, `random.orb`);

@@ -54,7 +54,8 @@ world.beforeEvents.chatSend.subscribe((eventData) => {
     // 명령어 처리
     if (eventData.message === "!resetplayer") {
         if (isOperator(player)) { // PermissionLevel 사용
-            resetJoinedPlayers();
+            // beforeEvents(chatSend)는 읽기 전용 모드라 저장을 system.run으로 지연 실행
+            system.run(() => resetJoinedPlayers());
         } else {
             player.sendMessage("§c이 명령어를 사용할 권한이 없습니다.");
         }

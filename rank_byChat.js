@@ -60,11 +60,12 @@ function handleRankCommand(player, args) {
         if (newRank.length > 10) {
             player.sendMessage("§c칭호는 최대 10글자입니다.");
         } else {
-            player.setDynamicProperty(`rank`, newRank);
+            // beforeEvents(chatSend)는 읽기 전용 모드라 setDynamicProperty를 system.run으로 지연 실행
+            system.run(() => player.setDynamicProperty(`rank`, newRank));
             player.sendMessage(`§a칭호가 '${newRank}'으로 설정되었습니다.`);
         }
     } else if (args[1] === "삭제") {
-        player.setDynamicProperty(`rank`, undefined);
+        system.run(() => player.setDynamicProperty(`rank`, undefined));
         player.sendMessage("§a칭호가 삭제되었습니다.");
     } else {
         player.sendMessage("§c잘못된 명령어입니다. !칭호 설정 <칭호> 또는 !칭호 삭제를 사용하세요.");

@@ -507,9 +507,12 @@ if (
 ) {
   world.beforeEvents.chatSend.subscribe(event => {
     if (event.message === "!상점초기화" && event.sender.hasTag("admin")) {
-      world.setDynamicProperty("shopData", undefined);
-      initializeShop();
-      saveShopData();
+      // beforeEvents(chatSend)는 읽기 전용 모드라 저장을 system.run으로 지연 실행
+      system.run(() => {
+        world.setDynamicProperty("shopData", undefined);
+        initializeShop();
+        saveShopData();
+      });
       event.sender.sendMessage("§a상점이 기본값으로 초기화되었습니다.");
       event.cancel = true;
     }

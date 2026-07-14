@@ -520,9 +520,12 @@ world.beforeEvents.chatSend.subscribe(event => {
         player.sendMessage("§a채팅창을 닫으면 관리자 메뉴가 열립니다.");
         showAdminUI(player);
     } else if (message === "!상점초기화" && player.hasTag("admin")) {
-        world.setDynamicProperty("shopData", undefined);
-        initializeShop();
-        saveShopData();
+        // beforeEvents(chatSend)는 읽기 전용 모드라 저장을 system.run으로 지연 실행
+        system.run(() => {
+            world.setDynamicProperty("shopData", undefined);
+            initializeShop();
+            saveShopData();
+        });
         player.sendMessage("§a상점이 기본값으로 초기화되었습니다.");
         event.cancel = true;
     }

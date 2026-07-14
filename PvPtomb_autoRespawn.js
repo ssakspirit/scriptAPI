@@ -65,39 +65,41 @@ world.beforeEvents.chatSend.subscribe((event) => {
         const graveName = `§8† §7${targetName}의 묘비 §8†`;
         const dimension = world.getDimension("overworld");
 
-        // 묘비 제거 및 플레이어 부활
-        try {
-            dimension.runCommand(`execute as @e[type=armor_stand,name="${graveName}"] at @s run tp ${targetName} ~ ~ ~`);
-            dimension.runCommand(`kill @e[type=armor_stand,name="${graveName}"]`);
-            targetPlayer.runCommand("gamemode survival @s");
-            targetPlayer.nameTag = targetPlayer.name;
-            targetPlayer.sendMessage("§a관리자에 의해 부활되었습니다!");
+        // beforeEvents(chatSend)는 읽기 전용 모드라 묘비 제거/부활 처리를 system.run으로 지연 실행
+        system.run(() => {
+            try {
+                dimension.runCommand(`execute as @e[type=armor_stand,name="${graveName}"] at @s run tp ${targetName} ~ ~ ~`);
+                dimension.runCommand(`kill @e[type=armor_stand,name="${graveName}"]`);
+                targetPlayer.runCommand("gamemode survival @s");
+                targetPlayer.nameTag = targetPlayer.name;
+                targetPlayer.sendMessage("§a관리자에 의해 부활되었습니다!");
 
-            // 모든 플레이어에게 알림
-            world.getAllPlayers().forEach(p => {
-                p.sendMessage(`§e관리자가 ${targetName}님을 부활시켰습니다!`);
-            });
+                // 모든 플레이어에게 알림
+                world.getAllPlayers().forEach(p => {
+                    p.sendMessage(`§e관리자가 ${targetName}님을 부활시켰습니다!`);
+                });
 
-            // 파티클 효과 제거
-            if (particleMap.has(targetName)) {
-                system.clearRun(particleMap.get(targetName));
-                particleMap.delete(targetName);
+                // 파티클 효과 제거
+                if (particleMap.has(targetName)) {
+                    system.clearRun(particleMap.get(targetName));
+                    particleMap.delete(targetName);
+                }
+
+                // 인터벌 제거
+                if (tombMap.has(targetName)) {
+                    system.clearRun(tombMap.get(targetName).interval);
+                    tombMap.delete(targetName);
+                }
+
+                // 자동 부활 타이머 제거
+                if (autoRespawnMap.has(targetName)) {
+                    system.clearRun(autoRespawnMap.get(targetName));
+                    autoRespawnMap.delete(targetName);
+                }
+            } catch (error) {
+                player.sendMessage(`§c${targetName}님의 묘비를 찾을 수 없습니다!`);
             }
-
-            // 인터벌 제거
-            if (tombMap.has(targetName)) {
-                system.clearRun(tombMap.get(targetName).interval);
-                tombMap.delete(targetName);
-            }
-
-            // 자동 부활 타이머 제거
-            if (autoRespawnMap.has(targetName)) {
-                system.clearRun(autoRespawnMap.get(targetName));
-                autoRespawnMap.delete(targetName);
-            }
-        } catch (error) {
-            player.sendMessage(`§c${targetName}님의 묘비를 찾을 수 없습니다!`);
-        }
+        });
     }
 });
 

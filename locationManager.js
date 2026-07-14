@@ -51,7 +51,8 @@ world.beforeEvents.chatSend.subscribe((chatEvent) => {
 
             // 저장 성공 메시지
             player.sendMessage(`§a위치 '${locationName}'이(가) 성공적으로 저장되었습니다.`);
-            saveSavedLocations(); // 변경사항 저장
+            // beforeEvents(chatSend)는 읽기 전용 모드라 저장을 system.run으로 지연 실행
+            system.run(() => saveSavedLocations());
         } else {
             // 위치 이름이 없을 경우 오류 메시지
             player.sendMessage("§c오류: 위치 이름을 입력해주세요. 사용법: !저장 <이름>");

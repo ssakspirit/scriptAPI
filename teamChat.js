@@ -36,7 +36,7 @@
 - 팀 변경: 새로운 팀으로 변경하고 싶다면, 단순히 !setteam 명령어를 새 팀 이름과 함께 사용하세요.
 */
 
-import { world } from '@minecraft/server';
+import { world, system } from '@minecraft/server';
 
 // 채팅 이벤트 구독
 world.beforeEvents.chatSend.subscribe((chatEvent) => {
@@ -124,7 +124,10 @@ function showTeamList(player) {
 
 // 플레이어 팀 설정
 function setPlayerTeam(player, team) {
-    player.setDynamicProperty('team', team);
+    // beforeEvents(chatSend)는 읽기 전용 모드라 setDynamicProperty를 system.run으로 지연 실행
+    system.run(() => {
+        player.setDynamicProperty('team', team);
+    });
     player.sendMessage(`§a팀이 '${team}'으로 설정되었습니다.`);
 }
 
