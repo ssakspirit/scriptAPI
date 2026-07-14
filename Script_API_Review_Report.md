@@ -749,6 +749,14 @@ function addToCache(key, value) {
 - ✅ **조용히 저장 실패하던 파일** (system.run으로 래핑): `secureBarrel.js`/`secureChest.js`(잠금 데이터), `locationManager.js`/`tpManager.js`(저장 위치), `setDenyBlock.js`(금지 영역), `shulkerBoxShop.js`(상자등록/삭제), `uiInventoryShopSystem.js`/`uiInventoryShopSystemScoreboard.js`(상점초기화), `rank_byChat.js`(칭호), `welcomemute.js`/`welcomemessage.js`(resetplayer), `playerEnhancement.js`(현타 초기화 레벨 저장), `LetterOfReturn.js`(귀환서 소모), `noWalling.js`(채팅 속도 제한/중복 감지), `warpSystem.js`(쿨타임 안내)
 - 📚 근거: learn.microsoft.com execution-privilege.md — beforeEvents/커스텀 명령어 콜백은 restricted execution이며, runCommand 등 world-mutating API는 이 모드에서 호출 시 예외를 던짐. system.run()으로 감싸면 같은 틱 뒤쪽에서 일반 실행 모드로 지연 실행됨
 
+**2026-07-14 (긴급 회귀 수정: manifest.json beta 버전 되돌림)**:
+- 🔴 **CRITICAL 회귀 발견 및 수정**: 이전에 `@minecraft/server`를 `2.5.0-beta` → `2.8.0`(stable)로, `@minecraft/server-ui`를 `2.1.0-beta` → `2.1.0`(stable)로 올린 것이 원인이 되어 `breakBlock.js` 로드 시 `TypeError: cannot read property 'subscribe' of undefined` (world.afterEvents.chatSend) 발생
+- 원인: `chatSend`(beforeEvents/afterEvents 모두)는 공식 문서상 "pre-release" beta-track API로, manifest.json의 모듈 버전에 `-beta` 접미사가 있어야만 (그리고 월드의 "Beta APIs" 실험 기능이 켜져 있어야만) 런타임에 노출됨. stable 버전 문자열로는 이런 pre-release API들이 통째로 빠짐
+- 영향 범위: `chatSend`를 사용하는 이 애드온의 거의 모든 채팅 명령어 시스템(teamChat, BlockProtector, itemEnhancement(lore), PvPtomb 3종, rank_byChat, welcomemute/welcomemessage, warpSystem, tpManager, locationManager, setDenyBlock, shulkerBoxShop, uiInventoryShopSystem 2종, noWalling, secureBarrel/secureChest, guildManager 등 40개 이상 파일)이 전부 로드 실패했을 것으로 추정됨
+- ✅ 수정: `manifest.json`을 원래의 `@minecraft/server: "2.5.0-beta"`, `@minecraft/server-ui: "2.1.0-beta"`로 되돌림
+- 📚 근거: learn.microsoft.com Update1.20.50.md/versioning.md — "Beta APIs are still under development and require the Beta API experimental flag to be enabled. When using beta APIs, ensure your manifest.json references are updated to the -beta version."
+- ⚠️ **교훈**: beta-track 의존성은 사용 중인 API가 stable로 완전히 승격되었는지 개별 확인 없이는 stable 버전으로 올리면 안 됨
+
 **2026-01-03 (오전)**:
 - ✅ Issue #1-6 모두 완료
 - ✅ 총 12개 파일 수정
