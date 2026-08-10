@@ -546,7 +546,7 @@ function showEnchantLevelUI(player, item, enchant, slot) {
             `§7${enchant.description}\n\n인챈트 레벨을 선택하세요:`,
             1,
             enchant.maxLevel,
-            1
+            { valueStep: 1 } // server-ui 2.0+: 4번째 인자는 옵션 객체
         );
 
     formData.show(player).then(({ formValues, canceled }) => {

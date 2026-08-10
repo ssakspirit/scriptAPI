@@ -592,8 +592,9 @@ function editGuildInfoUI(player) {
 
     const form = new ModalFormData()
         .title("길드 정보 수정")
-        .textField("새로운 길드 이름 (변경하지 않으려면 비워두세요)", "새 길드 이름", playerGuildName)
-        .textField("새로운 길드 설명", "새 길드 설명", guild.description);
+        // server-ui 2.0+: textField 3번째 인자는 문자열이 아니라 옵션 객체
+        .textField("새로운 길드 이름 (변경하지 않으려면 비워두세요)", "새 길드 이름", { defaultValue: playerGuildName })
+        .textField("새로운 길드 설명", "새 길드 설명", { defaultValue: guild.description });
 
     form.show(player).then((response) => {
         if (response.canceled) {
@@ -1204,8 +1205,9 @@ function openGuildWarSettingsUI(player) {
 
         const form = new ModalFormData()
             .title("길드 전쟁 설정")
-            .textField("목표 킬 수 (승리 조건)", "숫자 입력", String(settings.targetKills))
-            .textField("보상 에메랄드 수", "숫자 입력", String(settings.rewardEmeralds));
+            // server-ui 2.0+: textField 3번째 인자는 문자열이 아니라 옵션 객체
+            .textField("목표 킬 수 (승리 조건)", "숫자 입력", { defaultValue: String(settings.targetKills) })
+            .textField("보상 에메랄드 수", "숫자 입력", { defaultValue: String(settings.rewardEmeralds) });
 
         form.show(player).then((response) => {
             if (response.canceled) return;

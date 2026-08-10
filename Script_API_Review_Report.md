@@ -724,6 +724,17 @@ function addToCache(key, value) {
 
 ## 📝 수정 이력
 
+**2026-08-10 (최신 레퍼런스 재검증 — @minecraft/server 2.9.0 / server-ui 2.1.0 기준)**:
+- 🔍 공식 체인지로그(MicrosoftDocs/minecraft-creator 원본 마크다운) 전체 확인 결과:
+  - `@minecraft/server` **2.6.0 → 2.9.0(현재 최신 stable)은 전부 추가만 있고 제거·시그니처 변경·deprecation 없음** → 기존 2.x 마이그레이션(applyKnockback, selectedSlotIndex, isValid 등)이 최신 기준으로도 유효함
+  - 2.0.0 제거 API 잔재 전수 재확인: `MinecraftDimensionTypes`, `getBlocks()`, `world.playSound`, `itemUseOn`, `worldInitialize`, `runCommandAsync` 등 사용처 0건
+- 🔴 **새로 발견: `@minecraft/server-ui` 2.0.0에서 ModalFormData 시그니처 변경** — 기본값류 위치 인자가 옵션 객체로 대체됨. 구식 위치 인자를 쓰던 11곳 수정:
+  - `slider(label, min, max, 1)` → `slider(label, min, max, { valueStep: 1 })`: `npcUiStore.js`, `UIStore.js`, `UIStoreSellBuy.js`(2곳), `customEnchantmentSystem.js`
+  - `textField(label, placeholder, "기본값")` → `textField(label, placeholder, { defaultValue: "기본값" })`: `guildManager.js`(4곳), `guildManager_2.js`(4곳)
+  - `toggle`은 이미 옵션 객체 형태(`{ defaultValue: false }`)로 되어 있어 수정 불필요, `dropdown`은 전부 2-인자라 영향 없음
+- ✅ `chatCommand.js` stable 재작성본(커스텀 슬래시 명령어 방식) 문법 검증 완료 (지난 세션에서 검증이 중단됐던 건)
+- 📚 검증 방법: Microsoft Learn MCP가 미인증 상태라 동일 원문인 GitHub `MicrosoftDocs/minecraft-creator` 원본 마크다운을 fetch하여 moniker 마커 포함 전체 페이지 확인
+
 **2026-07-14 (최신 문법 재검토 및 수정)**:
 - ✅ **applyKnockback 구식 4-인자 시그니처 수정** (2.0.0에서 `applyKnockback({x, z}, 수직강도)`로 변경됨)
   - `knockbackItem.js` (1곳), `customEnchantmentSystem.js` (5곳)

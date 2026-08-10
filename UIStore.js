@@ -80,7 +80,8 @@ export function buyForm(player, item, price) {
     let item_en = getItemEn(item); // 선택된 아이템에 따른 영문 아이템 ID 가져오기
 
     formData.title(`${item} 구매`);
-    formData.slider(`구매하실려는 ${item}의 수량을 설정하세요.`, 1, 10, 1);
+    // server-ui 2.0+: slider 4번째 인자는 숫자(valueStep)가 아니라 옵션 객체
+    formData.slider(`구매하실려는 ${item}의 수량을 설정하세요.`, 1, 10, { valueStep: 1 });
 
     formData.show(player).then(({ formValues }) => {
         const quantity = formValues[0];
