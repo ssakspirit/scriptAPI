@@ -1453,8 +1453,11 @@ world.afterEvents.entityHurt.subscribe((event) => {
                             // 회피 성공 파티클 효과
                             hurtEntity.runCommand(`particle minecraft:enchanted_hit_particle ~~~`);
                             
-                            // 데미지 무효화
-                            event.cancel = true;
+                            // 데미지 무효화 (afterEvents는 취소할 수 없으므로 받은 데미지만큼 체력을 되돌린다)
+                            const health = hurtEntity.getComponent("health");
+                            if (health && health.currentValue > 0) {
+                                health.setCurrentValue(Math.min(health.currentValue + damage, health.effectiveMax));
+                            }
                         } else {
                             // 회피 실패 메시지 (데미지를 소수점 첫째자리까지 표시)
                             hurtEntity.runCommand(`tellraw @s {"rawtext":[{"text":"§c${attacker.typeId.split(":")[1]}의 ${damage.toFixed(1)}데미지 공격을 회피하지 못했습니다!"}]}`);

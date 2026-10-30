@@ -138,7 +138,8 @@ world.afterEvents.chatSend.subscribe((data) => {
 world.afterEvents.entityHitEntity.subscribe((data) => {
     const damagingentity = data.damagingEntity
     const hitentity = data.hitEntity
-    if (hitentity.typeId == "minecraft:player") {
+    // 때린 쪽도 플레이어일 때만 처리 (몹이 플레이어를 때리면 sendMessage가 없어 오류 발생)
+    if (hitentity.typeId == "minecraft:player" && damagingentity.typeId == "minecraft:player") {
         if (!damagingentity.hasTag(`hit`)) {
             damagingentity.runCommand(`tag @s add hit`)
             damagingentity.sendMessage(`퀘스트 "플레이어 때리기" 완료!`)

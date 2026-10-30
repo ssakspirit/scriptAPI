@@ -38,7 +38,7 @@ world.afterEvents.entityHurt.subscribe((ev) => {
                 const health = hurtEntity.getComponent("health");
                 if (health) {
                     const currentHealth = health.currentValue;
-                    const maxHealth = health.maxValue;
+                    const maxHealth = health.effectiveMax;
 
                     // 체력이 30% (6칸) 이하일 때 생존 효과 발동
                     if (currentHealth <= 6) {

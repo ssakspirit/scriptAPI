@@ -724,6 +724,21 @@ function addToCache(key, value) {
 
 ## 📝 수정 이력
 
+**2026-10-31 (최신 레퍼런스 재검증 — @minecraft/server 2.11.0 / server-ui 2.3.0, 게임 1.26.60 기준)**:
+- 🔍 공식 체인지로그(MicrosoftDocs/minecraft-creator 원본 마크다운, 2026-10-28 갱신본) 확인: `@minecraft/server` **2.10.0·2.11.0**, `@minecraft/server-ui` **2.2.0·2.3.0**은 전부 추가만 있음(제거·시그니처 변경 없음). 베타 2.13.0-beta(1.26.70 프리뷰)에서도 `chatSend`는 여전히 베타 전용
+- 🔴 **CRITICAL: manifest 베타 버전이 무효 상태였음** — 게임은 현재 베타 번호 하나만 허용하며 구 번호는 자동 승격되지 않음. 2026-07-14 콘텐츠 로그에 `requested invalid version [2.6.0-beta] ... Current [beta] version is [2.9.0-beta]` / `failed to create context`가 실제로 찍혀 있었음 → 2026-07-14에 "되돌린" `2.5.0-beta`/`2.1.0-beta`도 같은 이유로 팩 전체 로드 실패 상태였을 것으로 판단(이전 기록의 "되돌림으로 해결" 판단 정정)
+  - 저장소·배포 폴더 manifest 모두 `@minecraft/server: 2.12.0-beta`, `@minecraft/server-ui: 2.4.0-beta`로 갱신 (npm `beta` dist-tag `2.12.0-beta.1.26.6x-stable` / `2.4.0-beta.1.26.6x-stable`, 설치된 게임 버전 1.26.6005.0과 일치)
+  - ⚠️ **게임 내 재테스트 필요** (manifest 변경이므로 마인크래프트 완전 재시작 후 확인)
+- 🧪 **정적 검증 도입**: 1.26.60 베타 타입 정의(npm)로 전체 83개 파일 `tsc --checkJs` + beforeEvents/커스텀 명령어 콜백 내부 상태 변경 호출 AST 스캔
+- ✅ 발견·수정한 버그 5건:
+  - `advancedCouponManagementSystem.js`: `system.run` 안에서 설정한 `rewardSuccess`를 밖에서 즉시 확인 → 항상 false라 사용 기록이 저장되지 않아 **같은 쿠폰 무한 재사용 가능**. 성공 판정·기록 저장·안내 메시지를 콜백 안으로 이동
+  - `serverTransferSystem.js`: `transferPlayer(player, ip, port)` 구식 3-인자 → `transferPlayer(player, { hostname, port })`
+  - `survivalInstinct.js`: 존재하지 않는 `health.maxValue` → `health.effectiveMax`
+  - `customEnchantmentSystem.js`(회피 인챈트): `afterEvents.entityHurt`에서 `event.cancel = true`는 효과 없음 → 받은 데미지만큼 체력 복구로 대체
+  - `quest.js`: 몹이 플레이어를 때려도 `entityHitEntity` 처리 → 몹에 `sendMessage`가 없어 TypeError. 때린 쪽도 플레이어일 때만 처리
+- 📊 stable 타입(2.11.0)으로 돌린 결과, 베타 전용 API 의존 파일은 43개(`chatSend` 43개, `beforeEvents.playerPlaceBlock` 5개: allowBlock, BlockProtector, denyBlock, setDenyBlock, shulkerBoxShop). 나머지 40개는 stable manifest로도 동작 가능
+- 📚 근거: learn.microsoft.com/minecraft/creator/documents/scripting/versioning ("-beta modules will increment their version number ... without having an automatic upgrade"), 각 모듈 changelog.md, npm registry dist-tags
+
 **2026-08-10 (최신 레퍼런스 재검증 — @minecraft/server 2.9.0 / server-ui 2.1.0 기준)**:
 - 🔍 공식 체인지로그(MicrosoftDocs/minecraft-creator 원본 마크다운) 전체 확인 결과:
   - `@minecraft/server` **2.6.0 → 2.9.0(현재 최신 stable)은 전부 추가만 있고 제거·시그니처 변경·deprecation 없음** → 기존 2.x 마이그레이션(applyKnockback, selectedSlotIndex, isValid 등)이 최신 기준으로도 유효함

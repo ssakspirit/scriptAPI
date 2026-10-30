@@ -94,7 +94,8 @@ function serversUI(player) {
             // 선택된 서버 정보 가져오기
             const serverInfo = servers[Object.keys(servers)[r.selection]]
             // 선택된 서버로 플레이어 이동
-            transferPlayer(player, serverInfo.ip, serverInfo.port)
+            // 최신 server-admin은 (player, { hostname, port }) 옵션 객체 형식만 받는다
+            transferPlayer(player, { hostname: serverInfo.ip, port: serverInfo.port })
         })
     })
 }

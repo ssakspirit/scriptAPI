@@ -38,7 +38,8 @@ C:\Users\ssaks\AppData\Roaming\Minecraft Bedrock\Users\Shared\games\com.mojang\d
 
 - API가 stable인지 판단할 때 검색 스니펫이나 로컬 `.d.ts`를 믿지 말고, 공식 문서 페이지 전체를 fetch해서 `::: moniker range="minecraft-bedrock-experimental"` 래퍼 유무로 확인한다.
 - `world.beforeEvents/afterEvents.chatSend`는 stable에 존재하지 않는다(베타 전용). 채팅 명령어 대체는 `system.beforeEvents.startup` + `customCommandRegistry.registerCommand`(커스텀 슬래시 명령어) 또는 `system.afterEvents.scriptEventReceive`(`/scriptevent` 브릿지) — 둘 다 stable 확인됨. `chatCommand.js`가 커스텀 명령어 방식의 변환 예제다.
-- **단, 기존 스크립트 대부분은 `chatSend`(베타)에 의존한다.** 사용자가 명시적으로 요청하지 않는 한 이들을 리라이트하지 말 것. 이 레거시 스크립트들이 로드되려면 manifest가 `-beta` 버전(`@minecraft/server: 2.5.0-beta`, `@minecraft/server-ui: 2.1.0-beta`)이어야 하며, stable 버전 문자열로 바꾸면 `chatSend`가 `undefined`가 되어 로드가 전부 깨진다(실제 발생했던 회귀).
+- **단, 기존 스크립트 중 43개는 베타 전용 API(`chatSend` 43개, `beforeEvents.playerPlaceBlock` 5개)에 의존한다.** 사용자가 명시적으로 요청하지 않는 한 이들을 리라이트하지 말 것. 이 레거시 스크립트들이 로드되려면 manifest가 `-beta` 버전이어야 하며, stable 버전 문자열로 바꾸면 `chatSend`가 `undefined`가 되어 로드가 전부 깨진다(실제 발생했던 회귀).
+- **베타 버전 번호는 게임이 "현재" 지원하는 단 하나만 유효하다.** 구 베타 번호는 자동 승격되지 않고 `requested invalid version [2.6.0-beta] ... Current [beta] version is [2.9.0-beta]` 오류로 팩 전체가 로드 실패한다(2026-07-14 콘텐츠 로그로 실측). 따라서 게임 메이저 업데이트마다 manifest의 베타 번호를 갱신해야 한다. 현재값(게임 1.26.60 기준, 2026-10-31): `@minecraft/server: 2.12.0-beta`, `@minecraft/server-ui: 2.4.0-beta`, `server-admin`/`server-gametest: 1.0.0-beta`. 현재 베타 번호 확인법: 콘텐츠 로그(`%APPDATA%\Minecraft Bedrock\logs\ContentLog*.txt`)의 "Current [beta] version is" 문구, 또는 npm `@minecraft/server`의 `beta` dist-tag(`2.12.0-beta.1.26.61-stable` → `2.12.0-beta`).
 - Education Edition은 베타 API 토글 자체가 없어 stable 전용이다.
 
 ## 반복적으로 틀리는 API 패턴 (2.x 기준)
@@ -49,7 +50,15 @@ C:\Users\ssaks\AppData\Roaming\Minecraft Bedrock\Users\Shared\games\com.mojang\d
 - `block.isValid` / `entity.isValid` — 프로퍼티. `isValid()` 메서드 호출은 TypeError.
 - `system.beforeEvents.startup`은 제거된 API가 아니라 커스텀 명령어 등록의 정식 stable API다(과거 리뷰에서 "제거됨"으로 오진한 적 있음).
 - **server-ui 2.0+ ModalFormData**: 기본값류 위치 인자가 옵션 객체로 바뀌었다. `slider(label, min, max, {valueStep, defaultValue})`, `textField(label, placeholder, {defaultValue})`, `toggle(label, {defaultValue})`, `dropdown(label, items, {defaultValueIndex})`. 구식 위치 인자(숫자/문자열/불리언을 마지막 인자로 직접 전달)는 쓰지 말 것.
-- `@minecraft/server` stable 2.6.0→2.9.0 구간은 순수 추가만 있었음(2026-08-10 체인지로그 전수 확인). 위 2.x 패턴만 지키면 최신 stable에서도 그대로 유효하다.
+- `@minecraft/server` stable 2.6.0→2.11.0, `@minecraft/server-ui` 2.1.0→2.3.0 구간은 순수 추가만 있었음(2026-10-31 체인지로그 전수 확인). 위 2.x 패턴만 지키면 최신 stable에서도 그대로 유효하다.
+- `@minecraft/server-admin`의 `transferPlayer(player, { hostname, port })` — 옵션 객체 2-인자. 구식 `(player, ip, port)` 3-인자는 쓰지 말 것.
+- `EntityHealthComponent`의 최대 체력은 `effectiveMax`. `maxValue`는 존재하지 않는 속성(undefined).
+- **afterEvents는 취소할 수 없다.** `event.cancel = true`를 after 이벤트에 써도 아무 효과가 없다. 데미지 무효화가 필요하면 health 컴포넌트로 체력을 되돌린다.
+- `system.run` 안에서 바꾼 변수를 바로 다음 줄에서 확인하면 안 된다(콜백은 나중에 실행되므로 항상 초기값). 결과에 따른 후속 처리는 콜백 안에 넣을 것.
+
+## 정적 검증 (타입 체크)
+
+npm 타입 정의로 전체 스크립트를 한 번에 타입 체크하면 제거된 API·시그니처 변경을 기계적으로 잡을 수 있다(2026-10-31 도입). 스크래치 폴더에서 `npm i --legacy-peer-deps typescript@5 @minecraft/server@<beta dist-tag 버전> @minecraft/server-ui@<...> @minecraft/server-admin@<...>` 후 `allowJs`+`checkJs`로 `tsc --noEmit`. 단 `Entity`/`Player` 좁히기, 동적 프로퍼티 유니언 타입, 문자열 enum 리터럴(`"Chest"`, `"Location"`) 오류는 런타임에 문제없는 노이즈이므로 걸러서 볼 것. stable 버전 타입(`@minecraft/server@2.11.0` 등)으로 돌리면 베타 전용 API 의존 파일 목록이 나온다.
 
 ## 리뷰 이력
 

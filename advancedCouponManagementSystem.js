@@ -125,36 +125,33 @@ function useCoupon(player, couponCode) {
     const coupon = coupons[couponCode];
     try {
         // 보상 지급 (서버 권한으로 실행)
-        let rewardSuccess = false;
+        // system.run은 지연 실행되므로, 성공 여부 확인과 사용 기록 저장도 반드시 콜백 안에서 처리해야 한다
+        // (밖에서 확인하면 항상 실패로 판정되어 사용 기록이 남지 않고 쿠폰을 무한 재사용할 수 있었음)
         system.run(() => {
             try {
                 const result = world.getDimension("overworld").runCommand(
                     coupon.reward.replace(/@s/g, player.name)
                 );
-                rewardSuccess = result.successCount > 0;
 
-                if (!rewardSuccess) {
+                if (result.successCount <= 0) {
                     player.sendMessage("§c보상 지급에 실패했습니다.");
                     console.warn(`쿠폰 보상 실패: ${couponCode}, 명령어: ${coupon.reward}`);
+                    return;
                 }
+
+                // 사용 기록 저장
+                if (!usedCoupons[player.name]) {
+                    usedCoupons[player.name] = [];
+                }
+                usedCoupons[player.name].push(couponCode);
+                saveUsedCoupons(usedCoupons);
+
+                player.sendMessage(`§a쿠폰 사용 성공! ${coupon.description}`);
             } catch (cmdError) {
                 console.warn(`쿠폰 명령어 실행 오류: ${couponCode}`, cmdError);
                 player.sendMessage("§c보상 지급 중 오류가 발생했습니다.");
             }
         });
-
-        if (!rewardSuccess) {
-            return;
-        }
-
-        // 사용 기록 저장
-        if (!usedCoupons[player.name]) {
-            usedCoupons[player.name] = [];
-        }
-        usedCoupons[player.name].push(couponCode);
-        saveUsedCoupons(usedCoupons);
-
-        player.sendMessage(`§a쿠폰 사용 성공! ${coupon.description}`);
     } catch (error) {
         console.warn("쿠폰 사용 중 오류:", error);
         player.sendMessage("§c쿠폰 사용 중 오류가 발생했습니다.");
