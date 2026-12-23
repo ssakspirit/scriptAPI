@@ -4,9 +4,11 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## 프로젝트 성격
 
-마인크래프트 베드락 에디션 Script API 예제 스크립트 모음집이다. 루트의 각 `.js` 파일은 **서로 독립적인 단일 애드온 스크립트**로, 하나씩 골라 비헤이비어 팩의 `scripts/main.js`로 복사해 사용한다. 파일 간 import 관계가 없고, 빌드 시스템·package.json·테스트도 없다. 주석과 사용자 안내 문구는 한국어로 작성한다.
+마인크래프트 베드락 에디션 Script API 예제 스크립트 모음집이다. 루트의 각 `.js` 파일은 **서로 독립적인 단일 애드온 스크립트**로, 하나씩 골라 비헤이비어 팩의 `scripts/main.js`로 복사해 사용한다. `main.js`를 빼면 파일 간 import 관계가 없고, 빌드 시스템·package.json·테스트도 없다. 주석과 사용자 안내 문구는 한국어로 작성한다.
 
-`UndeadHunter/`만 예외적으로 스크립트 + 엔티티 JSON이 묶인 완성 애드온이다.
+예외는 둘이다.
+- `main.js`: 여러 스크립트를 함께 쓰기 위한 진입 파일(현재 `secureChest.js` + `emeraldBankSystem.js`). `import`만 있으며, 배포할 때 불러오는 파일들도 `scripts/`에 같이 복사해야 한다.
+- `UndeadHunter/`: 스크립트 + 엔티티 JSON이 묶인 완성 애드온.
 
 ## 검증 명령
 
@@ -27,7 +29,7 @@ node -e "JSON.parse(require('fs').readFileSync('manifest.json','utf8'))"
 ```
 C:\Users\ssaks\AppData\Roaming\Minecraft Bedrock\Users\Shared\games\com.mojang\development_behavior_packs\scriptAPI BP\
   ├── manifest.json      ← 저장소의 manifest.json과 별개 파일. 수동 동기화 필요
-  └── scripts\main.js    ← 테스트할 스크립트를 여기로 복사
+  └── scripts\main.js    ← 테스트할 스크립트를 여기로 복사 (여러 개면 main.js와 불러올 파일들을 함께 복사)
 ```
 
 저장소 manifest만 고치고 배포 폴더를 안 고쳐서 "코드는 맞는데 게임에서 안 되는" 사고가 실제로 있었다. manifest를 바꿀 때는 반드시 양쪽을 확인할 것.
