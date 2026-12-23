@@ -77,7 +77,9 @@ export function setRank(player) {
 
     formData.title('칭호 설정');
     formData.textField("칭호를 설정하세요", "칭호를 입력해주세요")
-    formData.show(player).then(({ formValues }) => {
+    formData.show(player).then(({ canceled, formValues }) => {
+        // 창을 닫으면 formValues가 undefined이므로 여기서 종료
+        if (canceled) return;
         if (formValues[0].length == 0) {
             player.sendMessage(`칭호는 1글자 이상이여야합니다`)
         } else if (formValues[0].length > 10) {

@@ -724,6 +724,25 @@ function addToCache(key, value) {
 
 ## 📝 수정 이력
 
+**2026-12-24 (게임 1.26.71 / @minecraft/server 2.12.0 stable·2.13.0-beta 기준 재검증)**:
+- 🔴 **manifest 베타 버전 갱신**: 설치된 게임이 1.26.71로 올라가 `2.12.0-beta`/`2.4.0-beta`가 무효가 됨 → 저장소·배포 폴더 모두 `@minecraft/server: 2.13.0-beta`, `@minecraft/server-ui: 2.5.0-beta`로 갱신 (npm `beta` dist-tag `*.1.26.71-stable` 기준. 게임 내 확인은 아직 안 함)
+- 🔴 **early-execution 위반 8개 파일 수정** (최상위 코드에서 월드 데이터 접근 → 예외). 초기화를 `world.afterEvents.worldLoad`(stable)로 이동:
+  - 스크립트가 로드되지 않던 파일: `locationManager.js`, `tpManager.js`, `setDenyBlock.js`
+  - 저장 데이터를 못 읽고 이후 저장 시 덮어쓰던 파일: `secureChest.js`(잠금 정보), `uiInventoryShopSystem.js`/`uiInventoryShopSystemScoreboard.js`(상점 재고·구매 기록)
+  - 스코어보드가 생성되지 않던 파일: `guildManager_2.js`, `monsterBattleSimulator.js`
+  - `secureBarrel.js`는 `system.run`으로 이미 회피 중이었으나 같은 방식으로 통일
+- 🔴 **거래 버그 수정**:
+  - `emeraldBankSystem.js`: `clear ... emerald ${amount}`에서 amount가 data 자리에 들어감 → `emerald 0 ${amount}`
+  - `UIStoreSellBuy.js`: 판매 시 아이템을 먼저 제거한 뒤 보유량을 검사해, 남은 수량이 부족하면 대금을 받지 못함 → 제거를 마지막으로 이동
+  - `uiInventoryShopSystemScoreboard.js`: 보유량보다 많이 팔아도 전액 지급됨 → 개수 사전 확인 추가
+  - `itemExchangeandEnhancementSystem.js`: `runCommand(testfor)` 결과 객체를 참/거짓으로 써서 에메랄드 없이도 강화 가능 → 인벤토리 직접 확인. 존재하지 않는 `./Enhancement/itemEnhancement.js` import로 로드가 실패하던 문제도 제거
+  - `sendMoney.js`: 점수가 없는 플레이어의 잔액이 `undefined`라 비교를 통과 → 0으로 처리. 금액 정규식을 숫자 전용으로 강화
+- ✅ **폼 취소 처리 추가** (`formValues` undefined 접근 TypeError): `UIStore.js`, `UIStoreSellBuy.js`(2곳), `npcUiStore.js`, `rank.js`, `rank+UIinfo.js`, `sendMoney.js`. `guildManager.js`/`guildManager_2.js`는 가입 요청 창을 닫기만 해도 거절되던 문제 수정
+- ✅ `playerEnhancement.js`: `!강화` 처리를 `system.run`으로 지연 (chatSend before 이벤트에서 아이템·효과 변경)
+- ✅ **운영자 판별 최신화 9개 파일**: "PermissionLevel이 제거됨"이라는 기존 주석은 오진. `player.playerPermissionLevel`(stable 2.1.0+)로 실제 OP도 인식하고 기존 op/admin 태그도 유지. ⚠️ 이제 태그가 없는 OP(월드 호스트 포함)도 `allowBlock`/`denyBlock`/`setDenyBlock` 제한에서 제외됨
+- 🧪 검증: 83개 파일 문법 검사, 베타/stable 타입 체크, `.d.ts` 표기 기반 early/restricted 스캔, 제약을 재현한 스텁으로 전체 로드 테스트. 실제 게임 내 테스트는 하지 않음
+- 📚 근거: learn.microsoft.com/minecraft/creator — documents/scripting/execution-privilege, scriptapi/minecraft/server/changelog, .../worldafterevents, .../playerpermissionlevel, commands/commands/clear
+
 **2026-10-31 (최신 레퍼런스 재검증 — @minecraft/server 2.11.0 / server-ui 2.3.0, 게임 1.26.60 기준)**:
 - 🔍 공식 체인지로그(MicrosoftDocs/minecraft-creator 원본 마크다운, 2026-10-28 갱신본) 확인: `@minecraft/server` **2.10.0·2.11.0**, `@minecraft/server-ui` **2.2.0·2.3.0**은 전부 추가만 있음(제거·시그니처 변경 없음). 베타 2.13.0-beta(1.26.70 프리뷰)에서도 `chatSend`는 여전히 베타 전용
 - 🔴 **CRITICAL: manifest 베타 버전이 무효 상태였음** — 게임은 현재 베타 번호 하나만 허용하며 구 번호는 자동 승격되지 않음. 2026-07-14 콘텐츠 로그에 `requested invalid version [2.6.0-beta] ... Current [beta] version is [2.9.0-beta]` / `failed to create context`가 실제로 찍혀 있었음 → 2026-07-14에 "되돌린" `2.5.0-beta`/`2.1.0-beta`도 같은 이유로 팩 전체 로드 실패 상태였을 것으로 판단(이전 기록의 "되돌림으로 해결" 판단 정정)

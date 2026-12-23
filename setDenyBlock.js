@@ -1,11 +1,12 @@
-import { world, system } from '@minecraft/server';
+import { world, system, PlayerPermissionLevel } from '@minecraft/server';
 
 /**
  * 운영자 권한 확인 헬퍼 함수
- * player.isOp()와 PermissionLevel이 제거되어 태그 기반으로 확인합니다.
+ * 실제 OP(playerPermissionLevel이 Operator)이거나 op/admin 태그가 있으면 운영자로 인정합니다.
  */
 function isOperator(player) {
-    return player.hasTag("op") || player.hasTag("admin");
+    return player.playerPermissionLevel === PlayerPermissionLevel.Operator
+        || player.hasTag("op") || player.hasTag("admin");
 }
 
 /*
@@ -113,4 +114,7 @@ world.beforeEvents.playerPlaceBlock.subscribe((ev) => {
 });
 
 // 저장된 데이터 로드
-loadRestrictedRegion();
+// 스크립트 최초 로드 시점(early-execution)에는 월드 데이터에 접근할 수 없어 worldLoad 이후에 실행
+world.afterEvents.worldLoad.subscribe(() => {
+    loadRestrictedRegion();
+});

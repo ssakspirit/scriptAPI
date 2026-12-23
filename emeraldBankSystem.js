@@ -108,7 +108,8 @@ function deposit(player, amount) {
 
         // 에메랄드가 충분하면 제거
         const dimension = world.getDimension("overworld");
-        const clearResult = dimension.runCommand(`clear "${player.name}" emerald ${amount}`);
+        // clear 문법: clear <대상> <아이템> <data> <개수> — data 자리에 0을 넣어야 amount가 개수로 처리됨
+        const clearResult = dimension.runCommand(`clear "${player.name}" emerald 0 ${amount}`);
 
         if (clearResult.successCount === 0) {
             player.sendMessage("§c에메랄드 제거에 실패했습니다.");

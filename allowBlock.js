@@ -20,14 +20,15 @@
  * - 태그 부여: /tag 플레이어이름 add op
  */
 
-import { world } from '@minecraft/server';
+import { world, PlayerPermissionLevel } from '@minecraft/server';
 
 /**
  * 운영자 권한 확인 헬퍼 함수
- * player.isOp()와 PermissionLevel이 제거되어 태그 기반으로 확인합니다.
+ * 실제 OP(playerPermissionLevel이 Operator)이거나 op/admin 태그가 있으면 운영자로 인정합니다.
  */
 function isOperator(player) {
-    return player.hasTag("op") || player.hasTag("admin");
+    return player.playerPermissionLevel === PlayerPermissionLevel.Operator
+        || player.hasTag("op") || player.hasTag("admin");
 }
 
 // 허용된 블록 파괴/설치 영역의 최소, 최대 좌표 설정

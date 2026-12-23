@@ -71,7 +71,9 @@ export function send_money(player) {
     formData.textField("송금 금액을 입력하세요.", "1~10000")
 
     // 플레이어에게 은행 UI를 표시하고 사용자 선택에 따라 처리
-    formData.show(player).then(({ formValues }) => {
+    formData.show(player).then(({ canceled, formValues }) => {
+        // 창을 닫으면 formValues가 undefined이므로 여기서 종료
+        if (canceled) return;
 
         const received_player = players[formValues[0]]; //formValues[0]은 드롭다운 메뉴에서 선택된 플레이어의 인덱스
         const money = formValues[1]; // formValues[1]은 사용자가 입력한 송금 금액
@@ -82,7 +84,7 @@ export function send_money(player) {
             player.sendMessage(`송금금액 입력칸이 비어있습니다.`)
         } else if (money < 1 || money > 10000) {//입력값이 유효하지않다면
             player.sendMessage(`${money}는 유효하지않은 송금금액입니다.`)
-        } else if (!/[0-9]/g.test(money)) {//숫자정규식을 사용해 만약에 텍스트필드에 들어간게 숫자가 아니라면
+        } else if (!/^[0-9]+$/.test(money)) {//숫자정규식을 사용해 만약에 텍스트필드에 들어간게 숫자가 아니라면
             player.sendMessage(`송금금액에 숫자가 아닌 문자가 들어가있습니다.`)
         } else if (money > getScore(player)) {//보낼수 있는 돈이 없다면
             player.sendMessage(`보낼수있는 돈이 없습니다.`)
@@ -98,5 +100,6 @@ export function send_money(player) {
 
 //스코어보드값을 가져오는 함수
 function getScore(player) {
-    return world.scoreboard.getObjective(score_id).getScore(player)
+    // 점수가 아직 없는 플레이어는 undefined가 반환되어 잔액 비교를 통과해 버리므로 0으로 처리
+    return world.scoreboard.getObjective(score_id)?.getScore(player) ?? 0;
 }

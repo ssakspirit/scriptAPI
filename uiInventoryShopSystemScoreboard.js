@@ -292,7 +292,19 @@ function showSellAmountUI(player, item) {
 
 // 아이템 판매 처리 (잔액 확인은 API, 나머지는 runCommand)
 function sellItem(player, item, amount) {
-    // 아이템 개수 확인 (API로는 생략, 실패 시 메시지)
+    // 아이템 개수 확인 (clear는 일부만 제거해도 성공으로 처리되므로 미리 확인해야 함)
+    const inventory = player.getComponent("inventory").container;
+    let itemCount = 0;
+    for (let i = 0; i < inventory.size; i++) {
+        const slotItem = inventory.getItem(i);
+        if (slotItem?.typeId === item.id) {
+            itemCount += slotItem.amount;
+        }
+    }
+    if (itemCount < amount) {
+        player.sendMessage(`§c${item.name}이(가) 부족합니다. §e(보유: ${itemCount}개, 필요: ${amount}개)`);
+        return;
+    }
     // 아이템 제거
     const clearResult = player.runCommand(`clear @s ${item.id} 0 ${amount}`);
     if (clearResult.successCount === 0) {
@@ -532,16 +544,21 @@ world.beforeEvents.chatSend.subscribe(event => {
 });
 
 // 시스템 초기화 - 초기 데이터 로드
-loadShopData();
+// 스크립트 최초 로드 시점(early-execution)에는 월드 데이터에 접근할 수 없어 worldLoad 이후에 실행
+world.afterEvents.worldLoad.subscribe(() => {
+    loadShopData();
 
-// Money 스코어보드가 없으면 생성
-try {
-    if (!world.scoreboard.getObjective(SHOP_CONFIG.MONEY_OBJECTIVE)) {
-        world.scoreboard.addObjective(SHOP_CONFIG.MONEY_OBJECTIVE, "머니");
+    // Money 스코어보드가 없으면 생성
+    try {
+        if (!world.scoreboard.getObjective(SHOP_CONFIG.MONEY_OBJECTIVE)) {
+            world.scoreboard.addObjective(SHOP_CONFIG.MONEY_OBJECTIVE, "머니");
+        }
+    } catch (error) {
+        console.warn("머니 스코어보드 생성 중 오류:", error);
     }
-} catch {}
 
-// 주기적으로 데이터 저장 (5분마다)
-system.runInterval(() => {
-    saveShopData();
-}, 6000); // 6000틱 = 5분
+    // 주기적으로 데이터 저장 (5분마다)
+    system.runInterval(() => {
+        saveShopData();
+    }, 6000); // 6000틱 = 5분
+});

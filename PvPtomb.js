@@ -1,12 +1,13 @@
-import { world, system } from "@minecraft/server";
+import { world, system, PlayerPermissionLevel } from "@minecraft/server";
 
 /**
  * 운영자 권한 확인 헬퍼 함수
- * player.isOp()와 PermissionLevel이 제거되어 태그 기반으로 확인합니다.
- * 사용 전 운영자에게 태그를 부여하세요: /tag @s add op
+ * 실제 OP(playerPermissionLevel이 Operator)이거나 op/admin 태그가 있으면 운영자로 인정합니다.
+ * OP가 아닌 플레이어에게 권한을 주려면 태그를 부여하세요: /tag @s add op
  */
 function isOperator(player) {
-    return player.hasTag("op") || player.hasTag("admin");
+    return player.playerPermissionLevel === PlayerPermissionLevel.Operator
+        || player.hasTag("op") || player.hasTag("admin");
 }
 
 /**

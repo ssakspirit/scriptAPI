@@ -103,7 +103,9 @@ export function buyForm(player, item, price) {
     // server-ui 2.0+: slider 4번째 인자는 숫자(valueStep)가 아니라 옵션 객체
     formData.slider(`구매하실려는 ${item}의 수량을 설정하세요.`, 1, 10, { valueStep: 1 });
 
-    formData.show(player).then(({ formValues }) => {
+    formData.show(player).then(({ canceled, formValues }) => {
+        // 창을 닫으면 formValues가 undefined이므로 여기서 종료
+        if (canceled) return;
         const quantity = formValues[0];
         const totalPrice = quantity * price;
 

@@ -737,6 +737,9 @@ function processJoinRequestUI(player, requester) {
         .button2("거절");
 
     form.show(player).then((response) => {
+        // 창을 그냥 닫은 경우 거절로 처리되지 않도록 종료
+        if (response.canceled) return;
+
         if (response.selection === 0) {
             acceptJoinRequest(player, requester);
         } else {

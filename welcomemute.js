@@ -32,15 +32,16 @@
  * - 시간은 밀리초 단위로 내부 계산됨
  */
 
-import { world, system } from "@minecraft/server";
+import { world, system, PlayerPermissionLevel } from "@minecraft/server";
 import { ActionFormData, ModalFormData } from "@minecraft/server-ui";
 
 /**
  * 운영자 권한 확인 헬퍼 함수
- * player.isOp()와 PermissionLevel이 제거되어 태그 기반으로 확인합니다.
+ * 실제 OP(playerPermissionLevel이 Operator)이거나 op/admin 태그가 있으면 운영자로 인정합니다.
  */
 function isOperator(player) {
-    return player.hasTag("op") || player.hasTag("admin");
+    return player.playerPermissionLevel === PlayerPermissionLevel.Operator
+        || player.hasTag("op") || player.hasTag("admin");
 }
 
 // 채팅 제한 플레이어 관리

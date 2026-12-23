@@ -40,8 +40,6 @@
 
 import { world, system } from '@minecraft/server';
 import { ModalFormData, ActionFormData } from "@minecraft/server-ui";
-// itemEnhancement.js 불러오기
-import './Enhancement/itemEnhancement.js';
 
 // 교환 가능한 아이템 그룹 정의
 const EXCHANGE_GROUPS = {
@@ -118,7 +116,6 @@ world.beforeEvents.chatSend.subscribe((event) => {
         player.sendMessage(`§a채팅창을 닫으면 상점이 열립니다.`);
         showExchangeShop(player);
     }
-    // 다른 명령어들은 itemEnhancement.js에서 처리되도록 함
 });
 
 // 플레이어의 첫 번째 슬롯 아이템 가져오기로 수정
@@ -238,8 +235,16 @@ const SYSTEM_CONFIG = {
 async function exchangeItem(player, currentItem, newItemId, cost) {
     try {
         // 에메랄드 확인
-        const hasEmeralds = player.runCommand(`testfor @s[hasitem={item=emerald,quantity=${cost}}]`);
-        if (!hasEmeralds) {
+        // (runCommand는 대상이 없어도 결과 객체를 반환해 항상 참이 되므로 인벤토리를 직접 확인)
+        const container = player.getComponent("inventory").container;
+        let emeraldCount = 0;
+        for (let i = 0; i < container.size; i++) {
+            const slotItem = container.getItem(i);
+            if (slotItem?.typeId === "minecraft:emerald") {
+                emeraldCount += slotItem.amount;
+            }
+        }
+        if (emeraldCount < cost) {
             player.sendMessage(`§c에메랄드가 부족합니다. (필요: ${cost}개)`);
             return;
         }

@@ -16,8 +16,7 @@
  * [ 관리자 사용 방법 ]
  * 1. 관리자 권한 얻기:
  *    - admin 태그가 필요합니다 (/tag [플레이어이름] add admin)
- *    - 또는 op 태그를 사용할 수 있습니다 (/tag [플레이어이름] add op)
- *    - player.isOp()와 PermissionLevel은 제거되어 태그 기반으로 확인합니다
+ *    - OP 권한이나 op 태그만으로는 쿠폰 관리 메뉴를 열 수 없습니다
  * 
  * 2. 쿠폰 관리 메뉴 (!쿠폰관리):
  *    - 쿠폰 생성: 새로운 쿠폰을 만들 수 있습니다
@@ -47,16 +46,17 @@
  * - 서버/월드를 재시작해도 데이터가 유지됩니다
  */
 
-import { world, system } from "@minecraft/server";
+import { world, system, PlayerPermissionLevel } from "@minecraft/server";
 import { ModalFormData, ActionFormData } from "@minecraft/server-ui";
 
 /**
  * 운영자 권한 확인 헬퍼 함수
- * player.isOp()와 PermissionLevel이 제거되어 태그 기반으로 확인합니다.
- * 사용 전 운영자에게 태그를 부여하세요: /tag @s add op 또는 /tag @s add admin
+ * 실제 OP(playerPermissionLevel이 Operator)이거나 op/admin 태그가 있으면 운영자로 인정합니다.
+ * OP가 아닌 플레이어에게 권한을 주려면 태그를 부여하세요: /tag @s add op 또는 /tag @s add admin
  */
 function isOperator(player) {
-    return player.hasTag("op") || player.hasTag("admin");
+    return player.playerPermissionLevel === PlayerPermissionLevel.Operator
+        || player.hasTag("op") || player.hasTag("admin");
 }
 
 // 쿠폰 데이터 저장소

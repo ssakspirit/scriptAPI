@@ -36,7 +36,10 @@ function saveSavedLocations() {
 }
 
 // 초기 로드
-loadSavedLocations();
+// 스크립트 최초 로드 시점(early-execution)에는 월드 데이터에 접근할 수 없어 worldLoad 이후에 실행
+world.afterEvents.worldLoad.subscribe(() => {
+    loadSavedLocations();
+});
 
 // 채팅 이벤트 리스너 등록
 world.beforeEvents.chatSend.subscribe((event) => {

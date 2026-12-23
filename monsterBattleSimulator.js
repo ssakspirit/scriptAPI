@@ -38,16 +38,19 @@ const availableMobs = [
 ];
 
 // 몬스터 수를 저장할 스코어보드 생성 (API 사용)
-try {
-    if (!world.scoreboard.getObjective("warden_count")) {
-        world.scoreboard.addObjective("warden_count", "워든 수");
+// 스크립트 최초 로드 시점(early-execution)에는 월드 데이터에 접근할 수 없어 worldLoad 이후에 실행
+world.afterEvents.worldLoad.subscribe(() => {
+    try {
+        if (!world.scoreboard.getObjective("warden_count")) {
+            world.scoreboard.addObjective("warden_count", "워든 수");
+        }
+        if (!world.scoreboard.getObjective("zombie_count")) {
+            world.scoreboard.addObjective("zombie_count", "좀비 수");
+        }
+    } catch (error) {
+        console.warn("스코어보드 생성 중 오류:", error);
     }
-    if (!world.scoreboard.getObjective("zombie_count")) {
-        world.scoreboard.addObjective("zombie_count", "좀비 수");
-    }
-} catch (error) {
-    console.warn("스코어보드 생성 중 오류:", error);
-}
+});
 
 // 몬스터 수 업데이트 함수
 function updateMonsterCount() {

@@ -59,7 +59,10 @@ function loadData() {
 }
 
 // 월드 로드 시 데이터 불러오기
-loadData();
+// 스크립트 최초 로드 시점(early-execution)에는 월드 데이터에 접근할 수 없어 worldLoad 이후에 실행
+world.afterEvents.worldLoad.subscribe(() => {
+    loadData();
+});
 
 // 비밀번호 입력 상태 관리
 const passwordStates = new Map(); // { playerName: { containerPos: string, state: string } }

@@ -334,7 +334,8 @@ world.beforeEvents.chatSend.subscribe((event) => {
 
     if (message === "!강화") {
         event.cancel = true;
-        enhancement.tryEnhancement(player);
+        // beforeEvents(chatSend)는 읽기 전용 모드라 에메랄드 소모·효과 적용이 가능하도록 지연 실행
+        system.run(() => enhancement.tryEnhancement(player));
     } else if (message === "!강화정보") {
         event.cancel = true;
         enhancement.showEnhancementInfo(player);

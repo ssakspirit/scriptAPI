@@ -111,7 +111,9 @@ export function buyForm(player, item, price) {
     // server-ui 2.0+: slider 4번째 인자는 숫자(valueStep)가 아니라 옵션 객체
     formData.slider(`구매하실려는 ${item}의 수량을 설정하세요.`, 1, 10, { valueStep: 1 });
 
-    formData.show(player).then(({ formValues }) => {
+    formData.show(player).then(({ canceled, formValues }) => {
+        // 창을 닫으면 formValues가 undefined이므로 여기서 종료
+        if (canceled) return;
         const quantity = formValues[0];
         const totalPrice = quantity * price;
 
@@ -130,14 +132,17 @@ export function sellForm(player, item, price) {
     // server-ui 2.0+: slider 4번째 인자는 숫자(valueStep)가 아니라 옵션 객체
     formData.slider(`판매하실 ${item}의 수량을 설정하세요.`, 1, 10, { valueStep: 1 });
 
-    formData.show(player).then(({ formValues }) => {
+    formData.show(player).then(({ canceled, formValues }) => {
+        // 창을 닫으면 formValues가 undefined이므로 여기서 종료
+        if (canceled) return;
         const quantity = formValues[0];
         const totalPrice = quantity * price;
 
-        player.runCommand(`clear @s[hasitem={item=${item_en}, quantity=${quantity}..}] ${item_en} 0 ${quantity}`)
-        player.runCommand(`give @s[hasitem={item=${item_en}, quantity=${quantity}..}] minecraft:emerald ${totalPrice}`);
+        // 아이템을 먼저 제거하면 뒤쪽 hasitem 조건이 거짓이 되어 대금을 못 받으므로, 제거는 마지막에 실행
+        player.runCommand(`title @s[hasitem={item=${item_en}, quantity=..${quantity - 1}}] actionbar ${item}이(가) 충분하지 않습니다`);
         player.runCommand(`title @s[hasitem={item=${item_en}, quantity=${quantity}..}] actionbar ${item}을(를) 판매했습니다`);
-        player.runCommand(`title @s[hasitem={item=${item_en}, quantity=..${quantity}}] actionbar ${item}이(가) 충분하지 않습니다`);
+        player.runCommand(`give @s[hasitem={item=${item_en}, quantity=${quantity}..}] minecraft:emerald ${totalPrice}`);
+        player.runCommand(`clear @s[hasitem={item=${item_en}, quantity=${quantity}..}] ${item_en} 0 ${quantity}`);
 
     });
 }

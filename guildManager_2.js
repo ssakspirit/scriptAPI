@@ -774,6 +774,9 @@ function processJoinRequestUI(player, requester) {
         .button2("거절");
 
     form.show(player).then((response) => {
+        // 창을 그냥 닫은 경우 거절로 처리되지 않도록 종료
+        if (response.canceled) return;
+
         if (response.selection === 0) {
             acceptJoinRequest(player, requester);
         } else {
@@ -1348,5 +1351,8 @@ function getPlayerLevel(player) {
 }
 
 // 레벨 시스템 초기화
-initLevelSystem();
-console.warn("레벨 시스템이 초기화되었습니다.");
+// 스크립트 최초 로드 시점(early-execution)에는 월드 데이터에 접근할 수 없어 worldLoad 이후에 실행
+world.afterEvents.worldLoad.subscribe(() => {
+    initLevelSystem();
+    console.warn("레벨 시스템이 초기화되었습니다.");
+});
