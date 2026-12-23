@@ -66,12 +66,17 @@ async function openRepairUI(player) {
     const res = await form.show(player);
     if (res.canceled || res.selection !== 0) return;
 
-    // 유효성 검사
-    if (!held) {
+    // 유효성 검사 (창을 보는 동안 아이템이 바뀔 수 있으므로 지금 손에 든 아이템을 다시 확인)
+    const current = getHeldItem(player);
+    if (current?.typeId !== held?.typeId) {
+      player.sendMessage("§7손에 든 아이템이 바뀌었습니다. 다시 시도해주세요.");
+      return;
+    }
+    if (!current) {
       player.sendMessage("§7손에 든 아이템이 없습니다.");
       return;
     }
-    const dura = held.getComponent("minecraft:durability");
+    const dura = current.getComponent("minecraft:durability");
     if (!dura) {
       player.sendMessage("§7이 아이템은 내구도가 없습니다.");
       return;
@@ -181,6 +186,14 @@ function consumeFromInventory(player, typeId, amount) {
   const container = invComp?.container;
   if (!container) return false;
 
+  // 부족할 때 일부만 차감되지 않도록 총 개수를 먼저 확인
+  let total = 0;
+  for (let i = 0; i < container.size; i++) {
+    const it = container.getItem(i);
+    if (it?.typeId === typeId) total += it.amount;
+  }
+  if (total < amount) return false;
+
   let remaining = amount;
 
   // 0~container.size-1 순회 (핫바/인벤토리 전체)
@@ -190,9 +203,8 @@ function consumeFromInventory(player, typeId, amount) {
 
     if (it.amount > remaining) {
       // 일부만 깎기
-      const newStack = new ItemStack(it.typeId, it.amount - remaining);
-      // 메타/데이터 있는 경우 필요 시 복사 로직 추가
-      container.setItem(i, newStack);
+      it.amount -= remaining;
+      container.setItem(i, it);
       return true;
     } else if (it.amount === remaining) {
       // 정확히 소진
@@ -206,6 +218,5 @@ function consumeFromInventory(player, typeId, amount) {
     }
   }
 
-  // 충분히 못 깎았으면 실패 (여기선 롤백하지 않음 -> 위 루프 설계상 여기 도달 X)
   return false;
 }

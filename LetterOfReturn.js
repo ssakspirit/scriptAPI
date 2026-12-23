@@ -14,10 +14,11 @@
  * - itemType: 귀환서로 사용할 아이템 ID를 변경할 수 있습니다.
  * - desiredNameTag: 귀환서의 이름을 변경할 수 있습니다.
  * - tpTo: 텔레포트될 좌표를 변경할 수 있습니다 (x, y, z).
+ * - tpDimension: 텔레포트될 차원을 변경할 수 있습니다 (overworld, nether, the_end).
  * - spawnMessage: 텔레포트 시 표시될 메시지를 변경할 수 있습니다.
  *
  * [ 여러 번 사용 가능하게 변경하는 방법 ]
- * - 22~29번째 줄의 clear 명령어 코드를 삭제하면 됩니다.
+ * - 아래 코드에서 "귀환서 1회용" 주석으로 감싼 부분을 삭제하면 됩니다.
  *
  * [ 주의사항 ]
  * - 아이템의 이름이 정확히 일치해야 합니다.
@@ -34,6 +35,7 @@ world.beforeEvents.itemUse.subscribe(async (ev) => {
     const itemType = "minecraft:diamond"; // 아이템 정하기
     const desiredNameTag = "귀환서"; // 원하는 이름 설정
     const tpTo = { x: 0.5, y: -60, z: 0.5 }; // 좌표 설정
+    const tpDimension = "overworld"; // 차원 설정
     const spawnMessage = "스폰으로 티피되었습니다."; // 메시지 설정
 
     // 아이템 조건 확인
@@ -42,15 +44,25 @@ world.beforeEvents.itemUse.subscribe(async (ev) => {
 
         // 플레이어 텔레포트
         system.run(() => {
-            player.teleport(tpTo);
+            player.teleport(tpTo, { dimension: world.getDimension(tpDimension) });
         });
 
         //귀환서 1회용 사용으로 추가된 코드(여러 번 사용하려면 이부분을 지우세요.)
-        // clear 명령어로 귀환서 1개 제거
-        // beforeEvents(itemUse)는 읽기 전용 모드라 runCommand를 system.run으로 지연 실행
+        // 손에 든 귀환서 1개 제거 (clear 명령어는 이름을 구분하지 못해 일반 다이아몬드가 대신 없어질 수 있음)
+        // beforeEvents(itemUse)는 읽기 전용 모드라 인벤토리 변경을 system.run으로 지연 실행
         system.run(() => {
             try {
-                player.runCommand(`clear @s ${itemType} 0 1`);
+                const container = player.getComponent("inventory").container;
+                const slot = player.selectedSlotIndex;
+                const held = container.getItem(slot);
+                if (held?.typeId !== itemType || held.nameTag !== desiredNameTag) return;
+
+                if (held.amount > 1) {
+                    held.amount -= 1;
+                    container.setItem(slot, held);
+                } else {
+                    container.setItem(slot, undefined);
+                }
             } catch (e) {
                 console.warn("아이템 제거에 실패했습니다:", e);
             }

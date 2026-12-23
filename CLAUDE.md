@@ -60,6 +60,11 @@ C:\Users\ssaks\AppData\Roaming\Minecraft Bedrock\Users\Shared\games\com.mojang\d
 - `@minecraft/server` stable 2.6.0→2.12.0, `@minecraft/server-ui` 2.1.0→2.4.0 구간은 순수 추가만 있었음(2026-12-24 체인지로그 확인). 위 2.x 패턴만 지키면 최신 stable에서도 그대로 유효하다.
 - `@minecraft/server-admin`의 `transferPlayer(player, { hostname, port })` — 옵션 객체 2-인자. 구식 `(player, ip, port)` 3-인자는 쓰지 말 것.
 - `EntityHealthComponent`의 최대 체력은 `effectiveMax`. `maxValue`는 존재하지 않는 속성(undefined).
+- **좌표만으로 위치를 구분하지 말 것.** 네더/엔드에도 같은 좌표가 있다. 위치를 저장할 때는 `dimension.id`를 함께 저장하고, 텔레포트는 `teleport(위치, { dimension })`으로 한다. 효과는 `world.getDimension("overworld")` 고정 대신 `player.dimension`에 적용한다.
+- `dimension.runCommand()`는 월드 원점에서 실행된다. `r=5` 같은 범위 선택자나 위치를 생략한 `playsound`는 `execute positioned x y z run ...`으로 감쌀 것.
+- `container.addItem()`은 자리가 없어도 예외를 던지지 않고 남은 아이템을 반환한다. 반환값을 `dimension.spawnItem`으로 떨어뜨릴 것.
+- 손에 든 아이템을 없앨 때 `clear`를 쓰면 같은 종류의 다른 아이템이 지워질 수 있다. `container.setItem(slot, undefined)`로 슬롯을 직접 비울 것. 로어·이름을 바꿀 때는 새 `ItemStack`을 만들지 말고 원래 아이템을 수정해야 인챈트·내구도가 유지된다.
+- `damageSource.damagingEntity`는 낙사 등에서 undefined다. `?.typeId`로 접근할 것.
 - **afterEvents는 취소할 수 없다.** `event.cancel = true`를 after 이벤트에 써도 아무 효과가 없다. 데미지 무효화가 필요하면 health 컴포넌트로 체력을 되돌린다.
 - `system.run` 안에서 바꾼 변수를 바로 다음 줄에서 확인하면 안 된다(콜백은 나중에 실행되므로 항상 초기값). 결과에 따른 후속 처리는 콜백 안에 넣을 것.
 

@@ -47,9 +47,9 @@ world.afterEvents.chatSend.subscribe(e => {
 
 //죽음 횟수 카운트 
 world.afterEvents.entityDie.subscribe(e => {
-    const kill = e.damageSource.damagingEntity //죽인 엔티티
+    const kill = e.damageSource.damagingEntity //죽인 엔티티 (낙사 등 자연사면 undefined)
     const die = e.deadEntity //죽은 엔티티
-    if (kill.typeId == "minecraft:player") { //만약 죽인 엔티티가 플레이어라면
+    if (kill?.typeId == "minecraft:player") { //만약 죽인 엔티티가 플레이어라면
         if (die.typeId == "minecraft:player") { //만약 죽은 엔티티가 플레이어라면
 
             //작동할 커맨드
@@ -58,7 +58,7 @@ world.afterEvents.entityDie.subscribe(e => {
 
         }
     }
-    if (kill.typeId == "minecraft:player") { //만약 죽인 엔티티가 플레이어라면
+    if (kill?.typeId == "minecraft:player") { //만약 죽인 엔티티가 플레이어라면
         if (die.typeId == "minecraft:player") { //만약 죽인 엔티티가 플레이어라면
             if (die.nameTag == "스티브") { //만약 죽은 엔티티 이름이 '스티브'라면
 

@@ -78,34 +78,33 @@ const GACHA_TYPES = {
                 maxCount: 5,
                 chance: 30
             }
-        ],
-
-        // 전설 가챠박스
-        "stevecoding:rare_gachabox": {
-            name: "전설 가챠박스",
-            rewards: [
-                {
-                    item: "netherite_block",
-                    minCount: 1,
-                    maxCount: 2,
-                    chance: 20
-                },
-                {
-                    item: "diamond_block",
-                    minCount: 1,
-                    maxCount: 3,
-                    chance: 40
-                },
-                {
-                    item: "enchanted_golden_apple",
-                    minCount: 1,
-                    maxCount: 5,
-                    chance: 30
-                }
-            ]
-        }
-        // 여기에 더 많은 가챠박스 종류를 추가할 수 있습니다
+        ]
+    },
+    // 전설 가챠박스
+    "stevecoding:rare_gachabox": {
+        name: "전설 가챠박스",
+        rewards: [
+            {
+                item: "netherite_block",
+                minCount: 1,
+                maxCount: 2,
+                chance: 20
+            },
+            {
+                item: "diamond_block",
+                minCount: 1,
+                maxCount: 3,
+                chance: 40
+            },
+            {
+                item: "enchanted_golden_apple",
+                minCount: 1,
+                maxCount: 5,
+                chance: 30
+            }
+        ]
     }
+    // 여기에 더 많은 가챠박스 종류를 추가할 수 있습니다
 };
 
 

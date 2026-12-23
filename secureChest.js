@@ -5,7 +5,7 @@ import { world, system } from "@minecraft/server";
  * 보안 컨테이너 시스템 사용 방법
  * (잠글 수 있는 블록: 상자, 큰 상자, 통)
  * 
- * 1. 황금 괭이의 이름을 "황금열쇠"로 변경하여 준비합니다.
+ * 1. 황금 괭이를 준비합니다. 이 괭이가 "황금열쇠"입니다. (이름은 바꾸지 않아도 됩니다)
  * 
  * 2. 상자 잠그기:
  *    - 황금열쇠를 들고 상자를 클릭합니다
@@ -15,7 +15,7 @@ import { world, system } from "@minecraft/server";
  * 3. 잠긴 상자 열기:
  *    - 잠긴 상자를 클릭합니다
  *    - 채팅창에 비밀번호를 입력합니다
- *    - 비밀번호가 맞으면 한 번만 열 수 있습니다
+ *    - 비밀번호가 맞으면 입력한 사람만 한 번 열 수 있습니다
  *    - 다시 열려면 비밀번호를 다시 입력해야 합니다
  * 
  * 4. 상자 잠금 해제:
@@ -23,10 +23,12 @@ import { world, system } from "@minecraft/server";
  *    - 상자의 잠금이 해제됩니다
  * 
  * 주의사항:
- * - 잠긴 상자는 파괴할 수 없습니다
+ * - 잠긴 상자는 파괴할 수 없고, 폭발에도 부서지지 않습니다
+ * - 호퍼로 아이템을 빼내는 것은 막지 못합니다
  * - 큰 상자는 어느 쪽을 잠가도 양쪽이 함께 잠깁니다
  * - 비밀번호는 채팅창에 표시되지 않습니다
  * - 월드를 나갔다 들어와도 잠금 상태가 유지됩니다
+ * - 통도 잠글 수 있으므로 secureBarrel.js와 함께 사용하지 마세요 (저장 데이터를 서로 덮어씁니다)
  */
 
 // 데이터베이스 키 상수
@@ -34,6 +36,9 @@ const DB_KEY = "lockedContainers";
 
 // 잠긴 컨테이너 관리를 위한 맵
 const lockedContainers = new Map();
+
+// 비밀번호를 맞춰 한 번 열 수 있는 플레이어 목록 { 컨테이너 키: Set<플레이어 이름> }
+const openPermits = new Map();
 
 // 데이터 저장 함수
 function saveData() {
@@ -76,11 +81,8 @@ const PasswordState = {
     REMOVING: "REMOVING"          // 잠금 해제를 위한 비밀번호 확인 중
 };
 
-// 보안 아이템 설정
-const SECURITY_KEY = {
-    id: "minecraft:golden_hoe",
-    name: "황금열쇠",    
-};
+// 보안 아이템(황금열쇠) 설정
+const SECURITY_KEY_ID = "minecraft:golden_hoe";
 
 // 손에 들고 있는 아이템 확인 함수
 function getItem(player) {
@@ -101,9 +103,11 @@ const LOCKABLE_BLOCKS = new Set(["minecraft:chest", "minecraft:barrel"]);
 // 큰 상자의 칸 수 (작은 상자는 27칸)
 const LARGE_CHEST_SIZE = 54;
 
-// 좌표를 저장용 키로 변환
-function toKey(location) {
-    return `${location.x},${location.y},${location.z}`;
+// 차원과 좌표를 저장용 키로 변환
+// 오버월드는 기존 저장 데이터와 호환되도록 좌표만 쓰고, 네더/엔드는 앞에 차원 ID를 붙여 구분한다
+function toKey(dimension, location) {
+    const position = `${location.x},${location.y},${location.z}`;
+    return dimension.id === "minecraft:overworld" ? position : `${dimension.id}|${position}`;
 }
 
 // 지정한 방향을 보는 큰 상자의 한쪽인지 확인
@@ -138,12 +142,14 @@ function getOtherHalfLocation(block) {
 
 // 이 블록에 걸린 잠금의 키 찾기 (큰 상자는 양쪽을 모두 확인, 잠겨 있지 않으면 undefined)
 function findLockKey(block) {
-    const key = toKey(block.location);
+    const key = toKey(block.dimension, block.location);
     if (lockedContainers.has(key)) return key;
 
     const otherHalf = getOtherHalfLocation(block);
-    if (otherHalf && lockedContainers.has(toKey(otherHalf))) return toKey(otherHalf);
-    return undefined;
+    if (!otherHalf) return undefined;
+
+    const otherKey = toKey(block.dimension, otherHalf);
+    return lockedContainers.has(otherKey) ? otherKey : undefined;
 }
 
 // 상자/통 열기 이벤트
@@ -154,11 +160,11 @@ world.beforeEvents.playerInteractWithBlock.subscribe((event) => {
     if (!LOCKABLE_BLOCKS.has(block.typeId)) return;
     
     const lockKey = findLockKey(block);
-    const containerPos = lockKey ?? toKey(block.location);
+    const containerPos = lockKey ?? toKey(block.dimension, block.location);
     const item = getItem(player);
 
     // 황금열쇠로 상호작용하는 경우
-    if (item === SECURITY_KEY.id || item === SECURITY_KEY.name) {
+    if (item === SECURITY_KEY_ID) {
         event.cancel = true;
         
         // 이미 잠긴 컨테이너인 경우
@@ -182,20 +188,15 @@ world.beforeEvents.playerInteractWithBlock.subscribe((event) => {
     
     // 잠긴 컨테이너인 경우
     if (lockKey) {
-        const container = lockedContainers.get(containerPos);
-        
-        // 비밀번호를 맞추고 한 번도 열지 않은 경우
-        if (container.canOpen) {
-            container.canOpen = false; // 한 번 열었으므로 플래그 해제
-            lockedContainers.set(containerPos, container);
-            // beforeEvents(playerInteractWithBlock)는 읽기 전용 모드라 저장을 system.run으로 지연 실행
-            system.run(() => saveData());
+        // 이 플레이어가 비밀번호를 맞추고 아직 열지 않은 경우 (한 번 열면 권한 소멸)
+        if (openPermits.get(containerPos)?.delete(player.name)) {
             return; // 상자를 열 수 있음
         }
         
         event.cancel = true;
-        // 비밀번호 입력 상태가 아닌 경우에만 메시지 표시
-        if (!passwordStates.has(player.name)) {
+        // 이 컨테이너의 비밀번호를 이미 묻고 있는 경우가 아니면 메시지 표시
+        const pending = passwordStates.get(player.name);
+        if (pending?.state !== PasswordState.UNLOCKING || pending.containerPos !== containerPos) {
             passwordStates.set(player.name, {
                 containerPos: containerPos,
                 state: PasswordState.UNLOCKING
@@ -218,22 +219,24 @@ world.beforeEvents.chatSend.subscribe((event) => {
     const containerPos = state.containerPos;
     
     if (state.state === PasswordState.SETTING) {
-        // 새 비밀번호 설정
-        lockedContainers.set(containerPos, {
-            password: message,
-            canOpen: false
-        });
-        player.sendMessage("§a비밀번호가 설정되었습니다!");
-        // beforeEvents(chatSend)는 읽기 전용 모드라 저장을 system.run으로 지연 실행
-        system.run(() => saveData());
+        if (lockedContainers.has(containerPos)) {
+            // 비밀번호를 입력하는 사이에 다른 플레이어가 먼저 잠근 경우
+            player.sendMessage("§c다른 플레이어가 이미 잠근 컨테이너입니다!");
+        } else {
+            // 새 비밀번호 설정
+            lockedContainers.set(containerPos, { password: message });
+            player.sendMessage("§a비밀번호가 설정되었습니다!");
+            // beforeEvents(chatSend)는 읽기 전용 모드라 저장을 system.run으로 지연 실행
+            system.run(() => saveData());
+        }
     } else if (state.state === PasswordState.UNLOCKING) {
         // 비밀번호 확인
         const container = lockedContainers.get(containerPos);
         if (container && container.password === message) {
             player.sendMessage("§a비밀번호가 확인되었습니다. 컨테이너를 열 수 있습니다!");
-            container.canOpen = true;
-            lockedContainers.set(containerPos, container);
-            system.run(() => saveData());
+            const permits = openPermits.get(containerPos) ?? new Set();
+            permits.add(player.name);
+            openPermits.set(containerPos, permits);
         } else {
             player.sendMessage("§c잘못된 비밀번호입니다!");
         }
@@ -242,6 +245,7 @@ world.beforeEvents.chatSend.subscribe((event) => {
         const container = lockedContainers.get(containerPos);
         if (container && container.password === message) {
             lockedContainers.delete(containerPos);
+            openPermits.delete(containerPos);
             player.sendMessage("§a비밀번호가 확인되었습니다. 컨테이너의 잠금이 해제되었습니다!");
             system.run(() => saveData());
         } else {
@@ -261,4 +265,17 @@ world.beforeEvents.playerBreakBlock.subscribe((event) => {
         event.cancel = true;
         player.sendMessage("§c잠긴 컨테이너는 파괴할 수 없습니다!");
     }
+});
+
+// 폭발 이벤트 (TNT, 크리퍼 등이 잠긴 컨테이너를 부수지 못하게 제외)
+world.beforeEvents.explosion.subscribe((event) => {
+    const blocks = event.getImpactedBlocks();
+    const breakable = blocks.filter((block) => !(LOCKABLE_BLOCKS.has(block.typeId) && findLockKey(block)));
+    if (breakable.length !== blocks.length) event.setImpactedBlocks(breakable);
+});
+
+// 플레이어 퇴장 시 입력 상태와 열기 권한 정리
+world.afterEvents.playerLeave.subscribe((event) => {
+    passwordStates.delete(event.playerName);
+    for (const permits of openPermits.values()) permits.delete(event.playerName);
 });

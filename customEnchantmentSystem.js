@@ -585,6 +585,24 @@ function applyEnchant(player, item, enchant, level, slot) {
         const successChance = Math.max(0.05, enchant.baseSuccessChance - (enchant.levelPenalty * (level - 1)));
         const random = Math.random();
         
+        // 레벨을 고르는 사이에 아이템이 바뀌지 않았는지 다시 확인 (다른 아이템이 파괴되거나 비용만 나가는 것 방지)
+        const currentItem = inventory.getItem(slot);
+        if (!currentItem || currentItem.typeId !== item.typeId) {
+            player.sendMessage("§c아이템이 변경되었습니다. 다시 시도해주세요.");
+            return;
+        }
+
+        // 같은 인챈트가 이미 있으면 레벨 비교 (비용을 받기 전에 확인)
+        const existingLore = currentItem.getLore() || [];
+        const existingEnchantLine = existingLore.find(line => line.includes(enchant.id));
+        if (existingEnchantLine) {
+            const existingLevel = parseInt(existingEnchantLine.split("_").pop());
+            if (level <= existingLevel) {
+                player.sendMessage(`§c이미 더 높거나 같은 레벨의 ${enchant.name} 인챈트가 적용되어 있습니다.`);
+                return;
+            }
+        }
+
         // 성공 확률과 비용 표시
         player.sendMessage(`§e${enchant.name} 인챈트 시도 중...\n§f- 성공 확률: §a${Math.round(successChance * 100)}%\n§f- 비용: §6${cost}에메랄드`);
 
@@ -592,7 +610,8 @@ function applyEnchant(player, item, enchant, level, slot) {
             // 실패
             player.runCommand(`clear @s emerald 0 ${cost}`);
 
-            if (random < ENCHANT_CONFIG.BREAK_CHANCE) {
+            // 위의 random은 이미 성공 확률보다 큰 값이라 재사용하면 파괴가 거의 일어나지 않으므로 새로 뽑음
+            if (Math.random() < ENCHANT_CONFIG.BREAK_CHANCE) {
                 // 아이템 파괴
                 inventory.setItem(slot, undefined);
                 player.sendMessage("§c인챈트 실패! 아이템이 파괴되었습니다.");
@@ -603,28 +622,11 @@ function applyEnchant(player, item, enchant, level, slot) {
         }
 
         try {
-            // 현재 슬롯의 아이템 다시 확인
-            const currentItem = inventory.getItem(slot);
-            if (!currentItem || currentItem.typeId !== item.typeId) {
-                player.sendMessage("§c아이템이 변경되었습니다. 다시 시도해주세요.");
-                return;
-            }
-
             // 에메랄드 차감
             player.runCommand(`clear @s emerald 0 ${cost}`);
 
-            // 기존 로어 가져오기
-            const existingLore = currentItem.getLore() || [];
-
-            // 같은 인챈트가 있는지 확인하고, 있다면 레벨 비교
-            const existingEnchantLine = existingLore.find(line => line.includes(enchant.id));
+            // 같은 인챈트의 낮은 레벨이 있으면 관련 로어 제거
             if (existingEnchantLine) {
-                const existingLevel = parseInt(existingEnchantLine.split("_").pop());
-                if (level <= existingLevel) {
-                    player.sendMessage(`§c이미 더 높거나 같은 레벨의 ${enchant.name} 인챈트가 적용되어 있습니다.`);
-                    return;
-                }
-                // 기존 인챈트 관련 로어 제거
                 const enchantIndex = existingLore.findIndex(line => line.includes(enchant.id));
                 existingLore.splice(enchantIndex - 2, 3); // 설명, 레벨, ID 3줄 제거
             }
@@ -679,7 +681,7 @@ world.beforeEvents.itemUse.subscribe((event) => {
                     system.run(() => {
                         // 반경 2블록 내의 모든 엔티티 즉사
                         player.runCommand(`damage @e[r=2,type=!player] 999999 void`);
-                        player.runCommand(`damage @a[r=2,name=!${player.name}] 999999 void`);
+                        player.runCommand(`damage @a[r=2,name=!"${player.name}"] 999999 void`);
 
                         // 효과음 및 파티클
                         player.runCommand(`playsound mob.wither.break_block @a ~~~ 1 0.5`);
@@ -839,7 +841,7 @@ world.beforeEvents.itemUse.subscribe((event) => {
                     const power = 2 + (level * 0.5);    // 넉백 세기: 2.5/3/3.5
                     const height = 0.5 + (level * 0.2); // 위로 뜨는 힘: 0.7/0.9/1.1
 
-                    const dimension = world.getDimension("overworld");
+                    const dimension = player.dimension;
                     const loc = player.location;
 
                     // 파티클 효과
@@ -893,7 +895,7 @@ world.beforeEvents.itemUse.subscribe((event) => {
             const upwardPower = 0.3 + (level * 0.2); // 레벨당 0.2씩 증가 (0.5/0.7/0.9)
 
             system.run(() => {
-                const dimension = world.getDimension("overworld");
+                const dimension = player.dimension;
                 const direction = player.getViewDirection();
 
                 // 대쉬 적용
@@ -937,7 +939,7 @@ world.beforeEvents.itemUse.subscribe((event) => {
             // 쿨타임 체크
             if (!isOnCooldown(player, "SWORD_WAVE")) {
                 system.run(() => {
-                    const dimension = world.getDimension("overworld");
+                    const dimension = player.dimension;
                     const viewDirection = player.getViewDirection();
                     const loc = player.location;
                     
@@ -1017,7 +1019,7 @@ world.beforeEvents.itemUse.subscribe((event) => {
                         const targetZ = loc.z + (viewDirection.z * 2);
                         
                         // 주변 몹들을 플레이어 앞으로 끌어당기기
-                        player.runCommand(`tp @e[type=!player,type=!item,r=10,name=!${player.name}] ${targetX} ${loc.y} ${targetZ}`);
+                        player.runCommand(`tp @e[type=!player,type=!item,r=10,name=!"${player.name}"] ${targetX} ${loc.y} ${targetZ}`);
                         
                         // 플레이어를 위로 점프시키기
                         player.applyKnockback({ x: 0, z: 0 }, jumpHeight * 0.2);
@@ -1305,7 +1307,7 @@ system.runInterval(() => {
                         // 범위 설정
                         const range = 5;  // 5블록 범위
 
-                        const dimension = world.getDimension("overworld");
+                        const dimension = player.dimension;
                         const loc = player.location;
 
                         // 파티클 효과 (착지 지점 주변으로 원형)

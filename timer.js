@@ -42,13 +42,14 @@ world.afterEvents.chatSend.subscribe((event) => {
         // '카운트다운'이라는 단어를 빼고 저장 
         const messageToSave = message.replace('카운트다운', '').trim(); 
 
-        // 입력한 메시지가 숫자인지 확인 
-        if (isNaN(messageToSave)) { 
+        // 입력한 메시지가 1 이상의 정수인지 확인 (빈 문자열은 0이 되어 걸러짐)
+        const seconds = Number(messageToSave);
+        if (!Number.isInteger(seconds) || seconds < 1) { 
             player.sendMessage("카운트다운 뒤에는 숫자를 입력해주세요."); 
             return; 
         } 
 
-        sec = messageToSave; 
+        sec = seconds; 
         console.log(`${sec}초 카운트다운 시작`); 
         world.getDimension("overworld").runCommand(`title @a title ${sec}초 카운트다운 시작`); 
         countingIs = true; 

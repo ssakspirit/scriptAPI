@@ -32,8 +32,7 @@ system.runInterval(() => {
 // 채팅 이벤트를 구독하여 명령어 처리
 world.beforeEvents.chatSend.subscribe((data) => {
     const player = data.sender;
-    const msg = data.message.toLowerCase();
-    const args = msg.split(" ");
+    const args = data.message.split(" "); // 칭호의 영어 대문자가 유지되도록 원본 그대로 사용
     
     if (args[0] === "!칭호") {
         data.cancel = true; // 채팅 메시지가 전송되지 않도록 취소

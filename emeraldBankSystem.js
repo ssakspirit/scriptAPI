@@ -279,7 +279,7 @@ function showWithdrawUI(player) {
         .textField(
             `§f출금할 금액을 입력하세요\n` +
             `§7현재 잔액: ${account.balance} 에메랄드\n` +
-            `§7출금 가능액: ${Math.min(account.balance - MINIMUM_BALANCE, account.balance)} 에메랄드`,
+            `§7출금 가능액: ${account.balance - MINIMUM_BALANCE} 에메랄드`,
             "100"
         );
 

@@ -42,10 +42,10 @@ import { ActionFormData } from "@minecraft/server-ui";
  *    - 예시: block.typeId === "minecraft:gold_block"
  * 
  * 5. 효과 명령어 예시:
- *    - effect @p speed 200 1 (신속, 10초, 레벨1)
- *    - effect @p jump_boost 200 2 (점프력, 10초, 레벨2)
- *    - effect @p strength 300 1 (힘, 15초, 레벨1)
- *    - effect @p resistance 200 1 (저항, 10초, 레벨1)
+ *    - effect @s speed 200 1 (신속, 200초, 레벨2)
+ *    - effect @s jump_boost 200 2 (점프력, 200초, 레벨3)
+ *    - effect @s strength 300 1 (힘, 300초, 레벨2)
+ *    - effect @s resistance 200 1 (저항, 200초, 레벨2)
  */
 
 // UI를 표시하는 함수
@@ -62,23 +62,23 @@ function showBlockUI(player, blockType, pos) {
             form.body("다이아몬드 블록 메뉴")
                 .button("점프 부스트", "textures/items/diamond")
                 .button("체력 회복", "textures/items/apple")
-                .button("발광 효과", "textures/items/glowstone_dust");
+                .button("화염 저항", "textures/items/magma_cream");
 
             form.show(player).then((response) => {
                 if (response.canceled) return;
 
                 switch (response.selection) {
                     case 0:
-                        player.runCommand("effect @p jump_boost 200 1");
+                        player.runCommand("effect @s jump_boost 200 1");
                         player.sendMessage("§b점프 부스트 효과가 적용되었습니다!");
                         break;
                     case 1:
-                        player.runCommand("effect @p instant_health 1 1");
+                        player.runCommand("effect @s instant_health 1 1");
                         player.sendMessage("§c체력이 회복되었습니다!");
                         break;
                     case 2:
-                        player.runCommand("effect @p glowing 200 1");
-                        player.sendMessage("§e발광 효과가 적용되었습니다!");
+                        player.runCommand("effect @s fire_resistance 200 1");
+                        player.sendMessage("§e화염 저항 효과가 적용되었습니다!");
                         break;
                 }
             });
@@ -95,15 +95,15 @@ function showBlockUI(player, blockType, pos) {
 
                 switch (response.selection) {
                     case 0:
-                        player.runCommand("effect @p speed 200 2");
+                        player.runCommand("effect @s speed 200 2");
                         player.sendMessage("§a신속 효과가 적용되었습니다!");
                         break;
                     case 1:
-                        player.runCommand("effect @p night_vision 200 1");
+                        player.runCommand("effect @s night_vision 200 1");
                         player.sendMessage("§a야간 투시 효과가 적용되었습니다!");
                         break;
                     case 2:
-                        player.runCommand("effect @p invisibility 200 1");
+                        player.runCommand("effect @s invisibility 200 1");
                         player.sendMessage("§a투명화 효과가 적용되었습니다!");
                         break;
                 }

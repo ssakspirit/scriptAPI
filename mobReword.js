@@ -81,7 +81,9 @@ function giveRewards(player, rewards) {
             if (Math.random() * 100 <= reward.chance) {
                 try {
                     const item = new ItemStack(reward.itemId, reward.amount);
-                    player.getComponent("inventory").container.addItem(item);
+                    // 인벤토리가 가득 차면 남은 아이템이 반환되므로 플레이어 위치에 떨어뜨림
+                    const leftover = player.getComponent("inventory").container.addItem(item);
+                    if (leftover) player.dimension.spawnItem(leftover, player.location);
                     const itemName = getKoreanItemName(reward.itemId);
                     player.sendMessage(`§a${itemName} ${reward.amount}개를 획득했습니다!`);
                 } catch (error) {

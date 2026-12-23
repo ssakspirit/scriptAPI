@@ -724,6 +724,21 @@ function addToCache(key, value) {
 
 ## 📝 수정 이력
 
+**2026-12-24 (동작 버그 점검 — 33개 파일 수정)**:
+- 🔴 **차원을 구분하지 않던 문제**:
+  - `secureChest.js`/`secureBarrel.js`: 네더·엔드의 같은 좌표 컨테이너까지 잠김 → 저장 키에 차원 ID 추가(오버월드는 기존 형식 유지)
+  - `BlockProtector.js`/`setDenyBlock.js`: 보호 영역이 모든 차원에 적용됨 → 차원 저장(차원 정보가 없는 예전 영역은 기존처럼 모든 차원에 적용)
+  - `warpSystem.js`/`tpManager.js`/`locationManager.js`/`UItp.js`/`LetterOfReturn.js`: 텔레포트에 차원을 지정하지 않아 현재 차원의 엉뚱한 곳으로 이동
+  - `PvPtomb.js`/`PvPtomb_autoRespawn.js`: 오버월드에서만 묘비를 찾아 네더·엔드에서 죽으면 관전자 모드에서 부활하지 못함
+  - `knockbackItem.js`/`customEnchantmentSystem.js`(4곳)/`infinitemining.js`: 효과가 다른 차원에 적용됨
+- 🔴 **잠금 우회 수정** (`secureChest.js`/`secureBarrel.js`): 한 명이 비밀번호를 맞추면 다른 사람이 먼저 열 수 있던 문제, 폭발로 부술 수 있던 문제(`beforeEvents.explosion` + `setImpactedBlocks`, stable 확인), `secureBarrel.js`에서 황금 괭이만 있으면 비밀번호 없이 해제되던 문제
+- 🔴 **아이템·비용 손실**: `customEnchantmentSystem.js`(이미 같은 레벨이어도 비용 차감, 파괴 확률 10%가 사실상 적용되지 않음), `setLore.js`(인챈트·내구도 소실, `!로어추가`가 `!로어`도 함께 실행), `itemEnhancement.js`/`itemEnhancementlore.js`/`LetterOfReturn.js`(`clear`가 같은 종류의 다른 아이템을 지울 수 있음), `itemrepair.js`(창을 연 뒤 아이템을 바꾸면 비용만 차감), `autoBlockCollectorSystem.js`/`mobReword.js`(인벤토리가 가득 차면 아이템 소실)
+- ✅ **오류·논리**: `killCount.js`(자연사 시 TypeError), `noWalling.js`/`title_scoreboard.js`(목표 생성 전 TypeError), `timer.js`(숫자 없이도 시작), `quizGame.js`(종료가 오답 처리됨, 설명의 명령어 이름 불일치), `rank_byChat.js`(칭호 대문자 소실), `gachablock.js`(전설 상자가 희귀 상자 안에 중첩되어 동작 안 함), `keepinventory.js`(재시작 후 상태 표시가 실제와 다름), `interactiveBlockMenuSystem.js`(베드락에 없는 `glowing` 효과 → 화염 저항), `blockInteraction.js`(범위 선택자·소리가 월드 원점 기준), `breakBlock.js`(띄어쓰기가 있는 이름), `emeraldBankSystem.js`(출금 가능액 표시), `showHP_entities.js`(한 엔티티 오류로 전체 중단)
+- ⚠️ **동작 변경**: `setDenyBlock.js` 명령어는 관리자만 사용 가능. 인챈트 실패 시 설명대로 10% 확률로 아이템 파괴
+- 🧪 검증: 문법·타입(새 오류 없음)·early/restricted 스캔·전체 로드 테스트, 모의 월드에서 잠금 86개·기타 32개 동작 테스트 통과(기타 32개 중 28개는 수정 전 코드에서 실패). 실제 게임 내 테스트는 하지 않음
+- 📋 한 줄씩 검토하지 못한 파일: `guildManager.js`, `guildManager_2.js`, `customEnchantmentSystem.js`(위 수정 부분 외), `figureMaker.js`, `monsterBattleSimulator.js`, `uiInventoryShopSystem*.js`의 관리자 기능
+- 📚 근거: learn.microsoft.com/minecraft/creator — scriptapi/minecraft/server/worldbeforeevents(explosion), .../explosionbeforeevent, 효과 ID는 npm `@minecraft/vanilla-data`
+
 **2026-12-24 (게임 1.26.71 / @minecraft/server 2.12.0 stable·2.13.0-beta 기준 재검증)**:
 - 🔴 **manifest 베타 버전 갱신**: 설치된 게임이 1.26.71로 올라가 `2.12.0-beta`/`2.4.0-beta`가 무효가 됨 → 저장소·배포 폴더 모두 `@minecraft/server: 2.13.0-beta`, `@minecraft/server-ui: 2.5.0-beta`로 갱신 (npm `beta` dist-tag `*.1.26.71-stable` 기준. 게임 내 확인은 아직 안 함)
 - 🔴 **early-execution 위반 8개 파일 수정** (최상위 코드에서 월드 데이터 접근 → 예외). 초기화를 `world.afterEvents.worldLoad`(stable)로 이동:

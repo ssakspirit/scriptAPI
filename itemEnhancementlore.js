@@ -274,7 +274,8 @@ async function enhanceItem(item, currentLevel = 0, player) {
         if (randomValue > successChance) {
             // 실패 시 아이템 제거
             player.runCommand(`clear @s ${ENHANCEMENT_COST.item} 0 ${ENHANCEMENT_COST.count}`);
-            player.runCommand(`clear @s ${item.typeId} 0 1`);
+            // clear 명령어는 같은 종류의 다른 아이템을 지울 수 있으므로 손에 든 슬롯을 직접 비움
+            inventory.container.setItem(player.selectedSlotIndex, undefined);
             player.runCommand(`playsound random.break @s ~ ~ ~ 1 1`);
             player.runCommand(`playsound mob.wither.death @s ~ ~ ~ 0.5 0.5`);
             return {

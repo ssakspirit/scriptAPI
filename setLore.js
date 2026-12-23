@@ -9,7 +9,7 @@
 - 설명을 변경하고 싶은 아이템을 손에 들고 명령어를 사용하세요.
 - 설명을 제거하려면 !로어 명령어만 입력하세요.
 */
-import { world, system, ItemStack } from "@minecraft/server";
+import { world, system } from "@minecraft/server";
 
 function getItem(player) {
     try {
@@ -39,99 +39,50 @@ world.beforeEvents.chatSend.subscribe((event) => {
         world.sendMessage(`§a${player.name}님이 들고 있는 아이템: §e${itemName}`);
     }
     
-    if (message.startsWith('!로어')) {
-        event.cancel = true;
-        
-        const item = getItem(player);
-        
-        if (!item) {
-            world.sendMessage("§c손에 아이템을 들고 사용해주세요.");
-            return;
-        }
-
-        const args = message.split(' ');
-        args.shift(); 
-        const loreText = args.join(' ');
-
-        if (message === '!로어') {
-            system.run(() => {
-                try {
-                    const newItem = new ItemStack(item.typeId, item.amount);
-                    if (item.nameTag) {
-                        newItem.nameTag = item.nameTag;
-                    }
-                    newItem.setLore([]);
-                    
-                    const inventory = player.getComponent("inventory");
-                    inventory.container.setItem(player.selectedSlotIndex, newItem);
-                    
-                    world.sendMessage("§a아이템의 로어가 제거되었습니다.");
-                } catch (error) {
-                    world.sendMessage("§c아이템 로어 제거에 실패했습니다: " + error.message);
-                }
-            });
-            return;
-        }
-
-        if (!loreText) {
-            world.sendMessage("§c사용법: !로어 <설명텍스트>");
-            return;
-        }
-
-        system.run(() => {
-            try {
-                const newItem = new ItemStack(item.typeId, item.amount);
-                if (item.nameTag) {
-                    newItem.nameTag = item.nameTag;
-                }
-                newItem.setLore([loreText]);
-                
-                const inventory = player.getComponent("inventory");
-                inventory.container.setItem(player.selectedSlotIndex, newItem);
-                
-                world.sendMessage(`§a아이템의 설명이 '${loreText}'로 변경되었습니다.`);
-            } catch (error) {
-                world.sendMessage("§c아이템 설명 변경에 실패했습니다: " + error.message);
-            }
-        });
-    }
-    
+    // '!로어추가'도 '!로어'로 시작하므로 먼저 구분해서 하나만 실행
     if (message.startsWith('!로어추가')) {
         event.cancel = true;
-        
-        const item = getItem(player);
-        
-        if (!item) {
-            world.sendMessage("§c손에 아이템을 들고 사용해주세요.");
-            return;
-        }
 
-        const args = message.split(' ');
-        args.shift(); 
-        const additionalLore = args.join(' ');
-
+        const additionalLore = message.slice('!로어추가'.length).trim();
         if (!additionalLore) {
             world.sendMessage("§c사용법: !로어추가 <추가할 설명>");
             return;
         }
 
-        system.run(() => {
-            try {
-                const newItem = new ItemStack(item.typeId, item.amount);
-                if (item.nameTag) {
-                    newItem.nameTag = item.nameTag;
-                }
-                const oldLore = item.getLore() || [];
-                newItem.setLore([...oldLore, additionalLore]);
-                
-                const inventory = player.getComponent("inventory");
-                inventory.container.setItem(player.selectedSlotIndex, newItem);
-                
-                world.sendMessage(`§a아이템의 설명에 새로운 줄이 추가되었습니다: '${additionalLore}'`);
-            } catch (error) {
-                world.sendMessage("§c아이템 설명 추가에 실패했습니다: " + error.message);
-            }
-        });
+        updateHeldItemLore(
+            player,
+            (oldLore) => [...oldLore, additionalLore],
+            `§a아이템의 설명에 새로운 줄이 추가되었습니다: '${additionalLore}'`
+        );
+    } else if (message.startsWith('!로어')) {
+        event.cancel = true;
+
+        const loreText = message.slice('!로어'.length).trim();
+        updateHeldItemLore(
+            player,
+            () => loreText ? [loreText] : [],
+            loreText ? `§a아이템의 설명이 '${loreText}'로 변경되었습니다.` : "§a아이템의 로어가 제거되었습니다."
+        );
     }
 });
 
+// 손에 든 아이템의 로어 변경
+// 새 아이템을 만들지 않고 원래 아이템을 수정해야 인챈트와 내구도가 유지됨
+function updateHeldItemLore(player, makeLore, successMessage) {
+    // beforeEvents(chatSend)는 읽기 전용 모드라 인벤토리 변경을 system.run으로 지연 실행
+    system.run(() => {
+        try {
+            const item = getItem(player);
+            if (!item) {
+                world.sendMessage("§c손에 아이템을 들고 사용해주세요.");
+                return;
+            }
+
+            item.setLore(makeLore(item.getLore()));
+            player.getComponent("inventory").container.setItem(player.selectedSlotIndex, item);
+            world.sendMessage(successMessage);
+        } catch (error) {
+            world.sendMessage("§c아이템 설명 변경에 실패했습니다: " + error.message);
+        }
+    });
+}

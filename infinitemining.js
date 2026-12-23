@@ -22,17 +22,17 @@ const RESPAWN_BLOCKS = [
 world.afterEvents.playerBreakBlock.subscribe((event) => {
     const block = event.brokenBlockPermutation;
     const blockPos = event.block.location;
+    // 재생성 전에 플레이어가 차원을 옮기거나 나갈 수 있으므로 블록의 차원을 미리 저장합니다.
+    const dimension = event.block.dimension;
     
     // 파괴된 블록이 재생성 목록에 있는지 확인
     if (RESPAWN_BLOCKS.includes(block.type.id)) {        
-        // 1초 후에 실행되는 함수를 설정합니다.
+        // 1틱(0.05초) 후에 실행되는 함수를 설정합니다.
         system.runTimeout(() => {
-            // 플레이어의 현재 차원을 가져옵니다.
-            const dimension = event.player.dimension;
             // 파괴된 블록의 위치에서 블록을 가져옵니다.
             const blockAtPos = dimension.getBlock(blockPos);
             // 파괴된 블록의 상태로 블록을 설정합니다.
-            blockAtPos.setPermutation(block);
+            blockAtPos?.setPermutation(block);
         }, 1);
     }
 });

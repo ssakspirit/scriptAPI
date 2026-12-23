@@ -7,14 +7,14 @@
  * - 복수 정답을 지원하며, 정답을 맞추면 보상을 받을 수 있습니다.
  *
  * [ 사용 방법 ]
- * 1. 채팅창에 "퀴즈시작"을 입력하여 게임을 시작합니다.
+ * 1. 채팅창에 "시작"을 입력하여 게임을 시작합니다.
  * 2. 화면에 문제가 표시되면 채팅창에 정답을 입력합니다.
  * 3. 정답을 맞추면 다음 문제로 진행됩니다.
  * 4. 모든 문제를 맞추면 게임이 종료됩니다.
  *
  * [ 명령어 ]
- * - "퀴즈시작": 퀴즈 게임을 시작합니다.
- * - "퀴즈중지": 진행 중인 퀴즈 게임을 중지합니다.
+ * - "시작": 퀴즈 게임을 시작합니다.
+ * - "종료": 진행 중인 퀴즈 게임을 중지합니다.
  *
  * [ 문제 추가 방법 ]
  * questions 배열에 다음 형식으로 문제를 추가하세요:
@@ -25,8 +25,8 @@
  *
  * [ 주의사항 ]
  * - 한 번에 하나의 게임만 진행할 수 있습니다.
- * - 정답은 대소문자를 구분합니다.
- * - 게임 중에는 "퀴즈중지"로만 게임을 종료할 수 있습니다.
+ * - 정답은 대소문자를 구분하지 않습니다.
+ * - 게임 중에는 "종료"로만 게임을 종료할 수 있습니다.
  */
 
 import { world, system } from "@minecraft/server";
@@ -119,6 +119,17 @@ world.afterEvents.chatSend.subscribe((event) => {
         return; 
     } 
 
+    // 게임 중에 '종료'가 입력되면 게임 종료 (오답으로 처리되지 않도록 정답 확인보다 먼저 검사)
+    if (isGameActive && message.includes('종료')) {
+        isGameActive = false;
+        playerGuess = "";
+        currentQuestionIndex = 0;
+        world.getPlayers().forEach((player) => {
+            player.sendMessage("게임이 종료되었습니다. 다시 시작하려면 '시작'을 입력하세요.");
+        });
+        return;
+    }
+
     // 게임이 진행 중이라면 플레이어의 입력을 정답과 비교 
     if (isGameActive) { 
         playerGuess = message.trim(); 
@@ -150,14 +161,4 @@ world.afterEvents.chatSend.subscribe((event) => {
             }); 
         }
     } 
-
-    // '종료'가 입력되면 게임 종료
-    if (message.includes('종료')) {
-        isGameActive = false;
-        playerGuess = "";
-        currentQuestionIndex = 0;
-        world.getPlayers().forEach((player) => {
-            player.sendMessage("게임이 종료되었습니다. 다시 시작하려면 '시작'을 입력하세요.");
-        });
-    }
 });

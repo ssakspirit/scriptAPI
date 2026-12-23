@@ -58,7 +58,8 @@ function showForm(player) {
             playerPositions[player.name] = {
                 x: player.location.x,
                 y: player.location.y,
-                z: player.location.z
+                z: player.location.z,
+                dimension: player.dimension
             };
 
             player.runCommand("title @a actionbar 위치 저장 완료");
@@ -71,7 +72,7 @@ function showForm(player) {
             if (!position) {
                 player.runCommand("title @a actionbar 저장된 장소가 없음");
             } else {
-                player.runCommand(`tp @s ${position.x} ${position.y} ${position.z}`);
+                player.teleport(position, { dimension: position.dimension });
                 player.runCommand("title @a actionbar 이동 완료");
             }
         }

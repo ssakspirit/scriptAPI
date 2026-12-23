@@ -98,7 +98,7 @@ world.beforeEvents.chatSend.subscribe(e => {
         }
         player.sendMessage(`§e[ system ] 보호 영역 목록:`);
         areas.forEach((area, index) => {
-            player.sendMessage(`§e${index + 1}. (${area.pos1.x}, ${area.pos1.y}, ${area.pos1.z}) - (${area.pos2.x}, ${area.pos2.y}, ${area.pos2.z})`);
+            player.sendMessage(`§e${index + 1}. (${area.pos1.x}, ${area.pos1.y}, ${area.pos1.z}) - (${area.pos2.x}, ${area.pos2.y}, ${area.pos2.z}) [${area.dimension?.replace("minecraft:", "") ?? "모든 차원"}]`);
         });
         PlaySound(player, `random.orb`);
     } else if (message.startsWith('!보호삭제 ')) {
@@ -153,7 +153,8 @@ world.beforeEvents.playerInteractWithBlock.subscribe(e => {
                     x: block.location.x,
                     y: block.location.y,
                     z: block.location.z
-                }
+                },
+                dimension: block.dimension.id
             });
             // beforeEvents(playerInteractWithBlock)는 읽기 전용 모드라 setDynamicProperty를 system.run으로 지연 실행
             system.run(() => {
@@ -184,7 +185,7 @@ world.beforeEvents.playerPlaceBlock.subscribe(e => {
     if (!player.hasTag(ADMIN_TAG)) {
         const areas = loadProtectedAreas();
         for (const area of areas) {
-            if (isInProtectedArea(area.pos1, area.pos2, block.location)) {
+            if (isInProtectedArea(area, block)) {
                 e.cancel = true;
                 player.sendMessage(CANT_PLACE_MESSAGE);
                 PlaySound(player, CANT_PLACE_SOUND);
@@ -202,7 +203,7 @@ world.beforeEvents.playerBreakBlock.subscribe(e => {
     if (!player.hasTag(ADMIN_TAG)) {
         const areas = loadProtectedAreas();
         for (const area of areas) {
-            if (isInProtectedArea(area.pos1, area.pos2, block.location)) {
+            if (isInProtectedArea(area, block)) {
                 e.cancel = true;
                 player.sendMessage(CANT_DESTROY_MESSAGE);
                 PlaySound(player, CANT_DESTROY_SOUND);
@@ -212,8 +213,12 @@ world.beforeEvents.playerBreakBlock.subscribe(e => {
     }
 })
 
-// 좌표가 보호 영역 내에 있는지 확인
-function isInProtectedArea(pos1, pos2, blockLocation) {
+// 블록이 보호 영역 내에 있는지 확인 (차원 정보가 없는 예전 영역은 기존처럼 모든 차원에 적용)
+function isInProtectedArea(area, block) {
+    if (area.dimension && area.dimension !== block.dimension.id) return false;
+
+    const { pos1, pos2 } = area;
+    const blockLocation = block.location;
     return blockLocation.x >= Math.min(pos1.x, pos2.x) && blockLocation.x <= Math.max(pos1.x, pos2.x) &&
         blockLocation.y >= Math.min(pos1.y, pos2.y) && blockLocation.y <= Math.max(pos1.y, pos2.y) &&
         blockLocation.z >= Math.min(pos1.z, pos2.z) && blockLocation.z <= Math.max(pos1.z, pos2.z);

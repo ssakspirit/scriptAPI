@@ -5,21 +5,20 @@
 
 주의: 
 - 인벤세이브가 켜져있으면 사망 시 아이템을 잃지 않습니다.
-- 서버 재시작 시 기본적으로 꺼져있는 상태가 됩니다.
+- 상태는 월드의 게임 규칙(keepInventory)에 저장되므로 서버를 재시작해도 유지됩니다.
 */
 
 import { world, system } from "@minecraft/server";
 
-// 인벤세이브 기능을 위한 변수
-let inventorySaveEnabled = false;
-
 // 인벤세이브 기능을 켜고 끄는 함수
 function toggleInventorySave() {
-    inventorySaveEnabled = !inventorySaveEnabled;
+    // 별도 변수 대신 실제 게임 규칙 값을 기준으로 해야 재시작 후나 /gamerule로 바꾼 뒤에도 상태가 맞음
+    const enabled = !world.gameRules.keepInventory;
+    // beforeEvents(chatSend)는 읽기 전용 모드라 게임 규칙 변경을 system.run으로 지연 실행
     system.run(() => {
-        world.getDimension("overworld").runCommand(`gamerule keepinventory ${inventorySaveEnabled}`);
+        world.gameRules.keepInventory = enabled;
     });
-    return inventorySaveEnabled;
+    return enabled;
 }
 
 // 채팅 이벤트 리스너 등록
@@ -35,7 +34,7 @@ world.beforeEvents.chatSend.subscribe((event) => {
         
         // 상태 확인 명령어
         if (args[1] === '상태') {
-            const status = inventorySaveEnabled ? '§a활성화' : '§c비활성화';
+            const status = world.gameRules.keepInventory ? '§a활성화' : '§c비활성화';
             world.sendMessage(`§7현재 인벤세이브 상태: ${status}`);
             return;
         }

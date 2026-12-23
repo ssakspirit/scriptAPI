@@ -7,7 +7,7 @@ import { world, system, ItemStack } from "@minecraft/server";
  * 기능 설명:
  * 1. 특정 블록을 파괴하면 자동으로 인벤토리에 들어갑니다
  * 2. 드롭 아이템 없이 즉시 인벤토리로 이동합니다
- * 3. 인벤토리가 가득 찬 경우 일반적인 방식으로 블록이 파괴됩니다
+ * 3. 인벤토리가 가득 찬 경우 블록이 있던 자리에 아이템이 떨어집니다
  * 4. 수집 가능한 블록 목록은 COLLECTABLE_BLOCKS에서 관리됩니다
  * 
  * 사용 방법:
@@ -26,7 +26,7 @@ import { world, system, ItemStack } from "@minecraft/server";
  * - dimension.getBlock().setType()으로 블록 제거
  * 
  * 주의사항:
- * 1. 인벤토리가 가득 찬 경우 일반적인 방식으로 블록이 파괴됩니다
+ * 1. 인벤토리가 가득 찬 경우 블록이 있던 자리에 아이템이 떨어집니다
  * 2. 수집 가능한 블록 목록이 너무 많으면 성능에 영향을 줄 수 있습니다
  * 3. 블록 ID는 정확하게 입력해야 합니다
  */
@@ -69,17 +69,19 @@ world.beforeEvents.playerBreakBlock.subscribe((event) => {
                 const inventory = player.getComponent("inventory").container;
                 const itemStack = new ItemStack(block.typeId, 1);
                 
-                // 인벤토리에 아이템 추가 시도
-                inventory.addItem(itemStack);
+                // 인벤토리에 아이템 추가 시도 (자리가 없으면 예외 없이 남은 아이템을 반환)
+                const leftover = inventory.addItem(itemStack);
                 
                 // 블록 제거
                 const dimension = player.dimension;
                 dimension.getBlock(blockPos).setType("minecraft:air");
                 
+                // 인벤토리가 가득 찼으면 블록이 있던 자리에 떨어뜨림
+                if (leftover) {
+                    dimension.spawnItem(leftover, { x: blockPos.x + 0.5, y: blockPos.y + 0.5, z: blockPos.z + 0.5 });
+                }
             } catch (error) {
-                // 오류 발생 시 (예: 인벤토리 가득 참) 일반적인 방식으로 블록 파괴
                 console.warn("아이템 추가 중 오류 발생:", error);
-                event.cancel = false;
             }
         });
     }

@@ -211,8 +211,8 @@ function handleWarpResponse(player, senderName, accept) {
         // 3초 후 텔레포트
         system.runTimeout(() => {
             try {
-                const targetLoc = player.location;
-                sender.teleport(targetLoc);
+                // 차원을 함께 지정해야 서로 다른 차원에 있어도 상대방 옆으로 이동함
+                sender.teleport(player.location, { dimension: player.dimension });
                 sender.sendMessage(`§a${player.name}님에게 이동했습니다.`);
                 player.sendMessage(`§a${sender.name}님이 이동했습니다.`);
 

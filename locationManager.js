@@ -49,7 +49,8 @@ world.beforeEvents.chatSend.subscribe((chatEvent) => {
             savedLocations[player.name][locationName] = {
                 x: Math.floor(playerPosition.x),
                 y: Math.floor(playerPosition.y),
-                z: Math.floor(playerPosition.z)
+                z: Math.floor(playerPosition.z),
+                dimension: player.dimension.id
             };
 
             // 저장 성공 메시지
@@ -106,7 +107,11 @@ function showSavedLocations(player) {
             const selectedLocation = locationNames[response.selection];
             const coords = playerLocations[selectedLocation];
             
-            player.teleport({ x: coords.x, y: coords.y, z: coords.z });
+            // 블록 가운데로 이동. 차원 정보가 없는 예전 저장 위치는 현재 차원에서 이동
+            player.teleport(
+                { x: coords.x + 0.5, y: coords.y, z: coords.z + 0.5 },
+                { dimension: coords.dimension ? world.getDimension(coords.dimension) : player.dimension }
+            );
             player.sendMessage(`§a${selectedLocation}(으)로 이동했습니다.`);
         }
     });

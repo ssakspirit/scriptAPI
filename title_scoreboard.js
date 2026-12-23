@@ -34,7 +34,7 @@ const score_id = "rank";
 
 // 일정 간격으로 플레이어 칭호 업데이트 함수를 실행 (2 틱마다 실행)
 system.runInterval(() => {
-    world.getDimension("overworld").runCommand(`scoreboard objectives add ${score_id} dummy`);
+    if (!world.scoreboard.getObjective(score_id)) world.scoreboard.addObjective(score_id);
     world.getDimension("overworld").runCommand(`scoreboard players add @a ${score_id} 0`);
 
     for (const player of world.getAllPlayers()) {
@@ -80,5 +80,5 @@ function updateNameTag(player) {
 
 // 플레이어의 스코어를 가져오는 함수
 function getScore(player) {
-    return world.scoreboard.getObjective(score_id).getScore(player);
+    return world.scoreboard.getObjective(score_id)?.getScore(player);
 }

@@ -35,7 +35,7 @@ world.beforeEvents.playerBreakBlock.subscribe((event) => {
         dimension.runCommand(`title @a actionbar ${playername}가 ${block}를 캤습니다.`);
 
         if (block === "minecraft:diamond_ore" || block === "minecraft:deepslate_diamond_ore") {
-            dimension.runCommand(`scoreboard players add ${playername} diamond 1`);
+            dimension.runCommand(`scoreboard players add "${playername}" diamond 1`);
         }
     });
 

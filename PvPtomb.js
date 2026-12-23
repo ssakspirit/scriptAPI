@@ -60,12 +60,18 @@ world.beforeEvents.chatSend.subscribe((event) => {
 
         // 해당 플레이어의 묘비 찾기
         const graveName = `§8† §7${targetName}의 묘비 §8†`;
-        const dimension = world.getDimension("overworld");
+        const tomb = tombMap.get(targetName);
+        const dimension = world.getDimension(tomb?.dimensionId ?? "overworld");
 
         // beforeEvents(chatSend)는 읽기 전용 모드라 묘비 제거/부활 처리를 system.run으로 지연 실행
         system.run(() => {
             try {
-                dimension.runCommand(`execute as @e[type=armor_stand,name="${graveName}"] at @s run tp ${targetName} ~ ~ ~`);
+                if (tomb) {
+                    // 묘비 확인 인터벌을 먼저 멈춰야 "묘비가 파괴되어..." 부활 처리가 중복 실행되지 않음
+                    system.clearRun(tomb.interval);
+                    tombMap.delete(targetName);
+                    targetPlayer.teleport(tomb.location, { dimension });
+                }
                 dimension.runCommand(`kill @e[type=armor_stand,name="${graveName}"]`);
                 targetPlayer.runCommand("gamemode survival @s");
                 targetPlayer.nameTag = targetPlayer.name;
@@ -110,6 +116,8 @@ world.afterEvents.entityDie.subscribe((event) => {
         entity.sendMessage("§c사망하여 관전자 모드로 변경되었습니다.");
 
         const location = entity.location;
+        // 리스폰하면 플레이어의 차원이 바뀔 수 있으므로 사망한 차원을 기억해 둠
+        const dimensionId = entity.dimension.id;
 
         // 묘비 이름 설정 (단순화)
         const graveName = `§8† §7${entity.name}의 묘비 §8†`;
@@ -129,7 +137,7 @@ world.afterEvents.entityDie.subscribe((event) => {
                 }
 
                 // 해당 이름의 아머스탠드 찾기
-                const armorStands = [...world.getDimension("overworld").getEntities({
+                const armorStands = [...world.getDimension(dimensionId).getEntities({
                     type: "armor_stand",
                     name: graveName
                 })];
@@ -138,7 +146,7 @@ world.afterEvents.entityDie.subscribe((event) => {
                 if (armorStands.length === 0 && tombMap.has(entity.name)) {
                     // 마지막 묘비 위치로 텔레포트
                     const lastLocation = tombMap.get(entity.name).location;
-                    entity.teleport(lastLocation);
+                    entity.teleport(lastLocation, { dimension: world.getDimension(dimensionId) });
 
                     // 플레이어 권한 변경
                     entity.runCommand("gamemode survival @s");
@@ -166,7 +174,8 @@ world.afterEvents.entityDie.subscribe((event) => {
                     // 위치 정보를 포함하여 저장
                     tombMap.set(entity.name, {
                         interval: armorStandCheck,
-                        location: armorStands[0].location
+                        location: armorStands[0].location,
+                        dimensionId: dimensionId
                     });
                 }
             } catch (error) {
@@ -192,7 +201,7 @@ world.afterEvents.entityDie.subscribe((event) => {
                 entity.runCommand(`execute at @s run particle minecraft:dragon_breath_trail ~ ~1 ~`)
 
                 // 묘비 주변에 여러 파티클 효과
-                const dimension = world.getDimension("overworld");
+                const dimension = world.getDimension(dimensionId);
                 dimension.runCommand(`execute as @e[type=armor_stand,name="${graveName}"] at @s run particle minecraft:endrod ~ ~0.5 ~`)
                 dimension.runCommand(`execute as @e[type=armor_stand,name="${graveName}"] at @s run particle minecraft:basic_smoke_particle ~ ~0.3 ~`)
             } catch (error) {

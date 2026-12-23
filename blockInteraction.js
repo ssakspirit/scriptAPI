@@ -119,11 +119,10 @@ world.beforeEvents.playerInteractWithBlock.subscribe(e => {
                     // 모든 명령어 실행
                     for (const cmd of blockCommands.commands) {
                         try {
-                            // @p를 플레이어 이름으로 변환
-                            const processedCmd = cmd
-                                .replace(/@p/g, `"${player.name}"`)
-                                .replace(/~ ~1 ~/g, `${pos.x} ${pos.y + 1} ${pos.z}`)
-                                .replace(/~ ~ ~/g, `${pos.x} ${pos.y} ${pos.z}`);
+                            // @p를 플레이어 이름으로 변환하고, 블록 위치를 기준으로 실행
+                            // (기준 위치가 없으면 r=5 같은 범위 선택자와 소리가 월드 원점에서 처리됨)
+                            const processedCmd = `execute positioned ${pos.x} ${pos.y} ${pos.z} run `
+                                + cmd.replace(/@p/g, `"${player.name}"`);
 
                             const result = player.dimension.runCommand(processedCmd);
 

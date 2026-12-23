@@ -40,7 +40,7 @@ world.beforeEvents.itemUse.subscribe(e => {
 
         system.run(() => {
             // 플레이어 위치에 초기 파티클 효과
-            const dimension = world.getDimension(`overworld`)
+            const dimension = player.dimension
             const loc = player.location
             
             // 충격파 효과

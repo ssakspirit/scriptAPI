@@ -64,7 +64,8 @@ world.beforeEvents.chatSend.subscribe((event) => {
             savedLocations[player.name][locationName] = {
                 x: Math.floor(player.location.x),
                 y: Math.floor(player.location.y),
-                z: Math.floor(player.location.z)
+                z: Math.floor(player.location.z),
+                dimension: player.dimension.id
             };
             
             // beforeEvents(chatSend)는 읽기 전용 모드라 저장을 system.run으로 지연 실행
@@ -93,24 +94,27 @@ world.beforeEvents.chatSend.subscribe((event) => {
         if (playerLocations && playerLocations[args[1]]) {
             const loc = playerLocations[args[1]];
             system.run(() => {
-                const dimension = player.dimension;
-                dimension.runCommand(`tp "${player.name}" ${loc.x} ${loc.y} ${loc.z}`);
+                // 블록 가운데로 이동. 차원 정보가 없는 예전 저장 위치는 현재 차원에서 이동
+                player.teleport(
+                    { x: loc.x + 0.5, y: loc.y, z: loc.z + 0.5 },
+                    { dimension: loc.dimension ? world.getDimension(loc.dimension) : player.dimension }
+                );
                 world.sendMessage(`§a${player.name}님이 저장된 위치 '${args[1]}'(으)로 이동했습니다.`);
             });
             return;
         }
 
         // 다른 플레이어에게 텔레포트
-        const targetPlayer = world.getAllPlayers().find(p => p.name === args[1]);
+        // 플레이어 이름에 띄어쓰기가 있을 수 있으므로 명령어 뒤 전체를 이름으로 사용
+        const targetName = args.slice(1).join(' ').trim();
+        const targetPlayer = world.getAllPlayers().find(p => p.name === targetName);
         if (!targetPlayer) {
             world.sendMessage('§c해당 플레이어나 저장된 위치를 찾을 수 없습니다.');
             return;
         }
 
-        const targetLoc = targetPlayer.location;
         system.run(() => {
-            const dimension = player.dimension;
-            dimension.runCommand(`tp "${player.name}" ${Math.floor(targetLoc.x)} ${Math.floor(targetLoc.y)} ${Math.floor(targetLoc.z)}`);
+            player.teleport(targetPlayer.location, { dimension: targetPlayer.dimension });
             world.sendMessage(`§a${player.name}님이 ${targetPlayer.name}에게 텔레포트했습니다.`);
         });
     }

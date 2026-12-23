@@ -35,7 +35,7 @@ const chat_length = 10 // 채팅 글자 제한
 const chat_speed = 10; // 채팅 속도 (1틱 = 0.05초)
 
 system.runInterval(() => { // 주기적으로 실행되는 함수
-    world.getDimension("overworld").runCommand(`scoreboard objectives add chat_speed dummy`); // "chat_speed"라는 스코어보드 목표를 만듦
+    if (!world.scoreboard.getObjective("chat_speed")) world.scoreboard.addObjective("chat_speed"); // "chat_speed"라는 스코어보드 목표가 없으면 만듦
     world.getDimension("overworld").runCommand(`scoreboard players add @a chat_speed 0`); // 모든 플레이어에 대해 "chat_speed" 스코어를 추가
     for (const player of world.getAllPlayers()) { // 모든 플레이어에 대해 반복
         if (getScore(player, "chat_speed") > 0) { // 플레이어의 채팅 속도가 0보다 크면
@@ -71,5 +71,5 @@ world.beforeEvents.chatSend.subscribe((data) => { // 채팅 전송 이벤트를 
 
 // 스코어보드 값을 가져오는 함수
 function getScore(entity, id) {
-    return world.scoreboard.getObjective(id).getScore(entity)
+    return world.scoreboard.getObjective(id)?.getScore(entity) ?? 0 // 목표나 점수가 아직 없으면 0
 }
