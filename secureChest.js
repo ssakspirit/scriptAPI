@@ -3,6 +3,7 @@ import { world, system } from "@minecraft/server";
 /** * SecureChest - Minecraft Bedrock Container Security System
 
  * 보안 컨테이너 시스템 사용 방법
+ * (잠글 수 있는 블록: 상자, 큰 상자, 통)
  * 
  * 1. 황금 괭이의 이름을 "황금열쇠"로 변경하여 준비합니다.
  * 
@@ -23,6 +24,7 @@ import { world, system } from "@minecraft/server";
  * 
  * 주의사항:
  * - 잠긴 상자는 파괴할 수 없습니다
+ * - 큰 상자는 어느 쪽을 잠가도 양쪽이 함께 잠깁니다
  * - 비밀번호는 채팅창에 표시되지 않습니다
  * - 월드를 나갔다 들어와도 잠금 상태가 유지됩니다
  */
@@ -93,14 +95,66 @@ function getItem(player) {
     }
 }
 
-// 배럴 열기 이벤트
+// 잠글 수 있는 블록 목록
+const LOCKABLE_BLOCKS = new Set(["minecraft:chest", "minecraft:barrel"]);
+
+// 큰 상자의 칸 수 (작은 상자는 27칸)
+const LARGE_CHEST_SIZE = 54;
+
+// 좌표를 저장용 키로 변환
+function toKey(location) {
+    return `${location.x},${location.y},${location.z}`;
+}
+
+// 지정한 방향을 보는 큰 상자의 한쪽인지 확인
+function isLargeChestHalf(block, direction) {
+    return block?.typeId === "minecraft:chest"
+        && block.permutation.getState("minecraft:cardinal_direction") === direction
+        && block.getComponent("inventory")?.container?.size === LARGE_CHEST_SIZE;
+}
+
+// 큰 상자의 나머지 한쪽 좌표 찾기 (작은 상자나 통이면 undefined)
+function getOtherHalfLocation(block) {
+    try {
+        const direction = block.permutation.getState("minecraft:cardinal_direction");
+        if (!isLargeChestHalf(block, direction)) return undefined;
+
+        // 남/북을 보는 상자는 x축으로, 동/서를 보는 상자는 z축으로 이어진다
+        const axis = direction === "north" || direction === "south" ? "x" : "z";
+        const at = (offset) => ({ x: block.location.x, y: block.location.y, z: block.location.z, [axis]: block.location[axis] + offset });
+
+        // 큰 상자 여러 개가 나란히 붙어 있을 수 있으므로, 줄의 끝에서부터 둘씩 묶어 짝을 정한다
+        let distanceFromStart = 0;
+        while (isLargeChestHalf(block.dimension.getBlock(at(-distanceFromStart - 1)), direction)) {
+            distanceFromStart++;
+        }
+        return at(distanceFromStart % 2 === 0 ? 1 : -1);
+    } catch (error) {
+        // 옆 청크가 로드되지 않은 경우 등
+        console.warn("큰 상자 확인 실패:", error);
+        return undefined;
+    }
+}
+
+// 이 블록에 걸린 잠금의 키 찾기 (큰 상자는 양쪽을 모두 확인, 잠겨 있지 않으면 undefined)
+function findLockKey(block) {
+    const key = toKey(block.location);
+    if (lockedContainers.has(key)) return key;
+
+    const otherHalf = getOtherHalfLocation(block);
+    if (otherHalf && lockedContainers.has(toKey(otherHalf))) return toKey(otherHalf);
+    return undefined;
+}
+
+// 상자/통 열기 이벤트
 world.beforeEvents.playerInteractWithBlock.subscribe((event) => {
     const player = event.player;
     const block = event.block;
     
-    if (block.typeId !== "minecraft:barrel") return;
+    if (!LOCKABLE_BLOCKS.has(block.typeId)) return;
     
-    const containerPos = `${block.location.x},${block.location.y},${block.location.z}`;
+    const lockKey = findLockKey(block);
+    const containerPos = lockKey ?? toKey(block.location);
     const item = getItem(player);
 
     // 황금열쇠로 상호작용하는 경우
@@ -108,7 +162,7 @@ world.beforeEvents.playerInteractWithBlock.subscribe((event) => {
         event.cancel = true;
         
         // 이미 잠긴 컨테이너인 경우
-        if (lockedContainers.has(containerPos)) {
+        if (lockKey) {
             // 비밀번호 확인 상태로 변경
             passwordStates.set(player.name, {
                 containerPos: containerPos,
@@ -127,7 +181,7 @@ world.beforeEvents.playerInteractWithBlock.subscribe((event) => {
     }
     
     // 잠긴 컨테이너인 경우
-    if (lockedContainers.has(containerPos)) {
+    if (lockKey) {
         const container = lockedContainers.get(containerPos);
         
         // 비밀번호를 맞추고 한 번도 열지 않은 경우
@@ -203,12 +257,8 @@ world.beforeEvents.playerBreakBlock.subscribe((event) => {
     const block = event.block;
     const player = event.player;
     
-    if ((block.typeId === "minecraft:barrel")) {
-        const containerPos = `${block.location.x},${block.location.y},${block.location.z}`;
-        
-        if (lockedContainers.has(containerPos)) {
-            event.cancel = true;
-            player.sendMessage("§c잠긴 컨테이너는 파괴할 수 없습니다!");
-        }
+    if (LOCKABLE_BLOCKS.has(block.typeId) && findLockKey(block)) {
+        event.cancel = true;
+        player.sendMessage("§c잠긴 컨테이너는 파괴할 수 없습니다!");
     }
 });
